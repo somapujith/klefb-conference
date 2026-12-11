@@ -1,15 +1,53 @@
 // Site navigation. There is no router: App.jsx switches on window.location.pathname,
 // so links are plain hrefs and the active link is worked out from the current path.
 
-export const NAV_LINKS = [
-  { href: '/', label: 'Home', testId: 'link-home' },
-  { href: '/about', label: 'About', testId: 'link-about' },
-  { href: '/call-for-papers', label: 'Call for Papers', testId: 'link-call-for-papers' },
-  { href: '/tracks', label: 'Tracks', testId: 'link-tracks' },
+// Primary navigation. Items with `children` render as a dropdown on desktop and as a labelled
+// group in the mobile menu; the rest are plain links. Home is the logo on desktop.
+export const HOME_LINK = { href: '/', label: 'Home', testId: 'link-home' };
+
+export const NAV_ITEMS = [
+  {
+    id: 'about',
+    label: 'About',
+    children: [
+      { href: '/about', label: 'About AIQSEC', description: 'Theme, scope and format', testId: 'link-about' },
+      {
+        href: '/about#organisers',
+        label: 'Organisers & sponsors',
+        description: 'KLEF and IEEE Hyderabad Section',
+        testId: 'link-organisers',
+      },
+      { href: '/venue', label: 'Venue', description: 'KLH University, Hyderabad', testId: 'link-venue' },
+      { href: '/budget', label: 'Budget', description: 'Estimated income and expenses', testId: 'link-budget' },
+    ],
+  },
+  {
+    id: 'authors',
+    label: 'Call for Papers',
+    children: [
+      {
+        href: '/call-for-papers',
+        label: 'Call for papers',
+        description: 'Scope, paper format and policies',
+        testId: 'link-call-for-papers',
+      },
+      { href: '/tracks', label: 'Tracks', description: 'Six tracks and their chairs', testId: 'link-tracks' },
+      {
+        href: '/important-dates',
+        label: 'Important dates',
+        description: 'Deadlines and milestones',
+        testId: 'link-important-dates',
+      },
+      {
+        href: '/call-for-papers#review',
+        label: 'Review process',
+        description: 'Three-tier, double-blind review',
+        testId: 'link-review',
+      },
+    ],
+  },
   { href: '/committee', label: 'Committee', testId: 'link-committee' },
-  { href: '/important-dates', label: 'Important Dates', testId: 'link-important-dates' },
   { href: '/registration', label: 'Registration', testId: 'link-registration' },
-  { href: '/venue', label: 'Venue', testId: 'link-venue' },
   { href: '/contact', label: 'Contact', testId: 'link-contact' },
 ];
 
@@ -59,4 +97,14 @@ export function currentPath() {
 /** True when `href` (ignoring any #fragment) points at the page being viewed. */
 export function isActiveLink(href, pathname = currentPath()) {
   return normalizePath(href.split('#')[0] || '/') === pathname;
+}
+
+/** aria-current for a menu link: only links to a whole page, so "/about#organisers" never doubles "/about". */
+export function currentFor(href, pathname = currentPath()) {
+  return !href.includes('#') && isActiveLink(href, pathname) ? 'page' : undefined;
+}
+
+/** True when the current page is one of a dropdown group's pages. */
+export function isActiveGroup(item, pathname = currentPath()) {
+  return item.children.some((child) => isActiveLink(child.href, pathname));
 }

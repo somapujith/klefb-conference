@@ -4,7 +4,7 @@
 
 export const CONFERENCE = {
   acronym: 'AIQSEC',
-  year: 2028,
+  year: 2027,
   edition: '1st',
   name: 'International Conference on Artificial Intelligence, Quantum Computing & Security',
   // The hero renders the title in these parts (see the reference site's title block).
@@ -89,7 +89,8 @@ export const IEEE_STATUS = {
     'IEEE reserves the right to exclude a paper from distribution after the conference (including removal from IEEE Xplore) if it is not presented in person at the conference.',
 };
 
-// Dates are ISO strings (IST). The conference is more than 12 months after the IEEE application.
+// Dates are ISO strings (IST).
+// IEEE expects at least 12 months between IEEE CEE approval of the application and the conference.
 export const IMPORTANT_DATES = [
   {
     id: 'cfp',
@@ -119,8 +120,8 @@ export const IMPORTANT_DATES = [
     id: 'conference',
     label: 'Conference (in person)',
     detail: 'KLH University, Bachupally–Bowrampet Campus, Hyderabad.',
-    date: '2028-03-09',
-    endDate: '2028-03-10',
+    date: '2027-12-20',
+    endDate: '2027-12-21',
   },
 ];
 
