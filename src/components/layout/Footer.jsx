@@ -41,10 +41,20 @@ export function Footer() {
           <section className="aq-footer__brand" aria-label={`About ${CONFERENCE_SHORT}`}>
             <span className="aq-footer__logo-panel">
               <img
+                className="aq-footer__logo-klh"
                 src="/images/klh-logo.png"
                 alt="KLH — Koneru Lakshmaiah Education Foundation, Hyderabad"
                 width="335"
                 height="159"
+                loading="lazy"
+                decoding="async"
+              />
+              <img
+                className="aq-footer__logo-aiqsec"
+                src="/images/aiqsec-logo.png"
+                alt={CONFERENCE.acronym}
+                width="960"
+                height="305"
                 loading="lazy"
                 decoding="async"
               />

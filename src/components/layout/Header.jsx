@@ -1,28 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { CONFERENCE, CONFERENCE_SHORT } from '../../data/conference';
+import { CONFERENCE_SHORT } from '../../data/conference';
 import { NAV_LINKS, SUBMIT_LINK, currentPath, isActiveLink } from '../../constants/navigation';
 import './Header.css';
 
 // Desktop navigation appears at this width; keep in sync with Header.css.
 const DESKTOP_QUERY = '(min-width: 1180px)';
-
-/** "Artificial Intelligence," -> "AI" */
-function initials(text) {
-  return text
-    .replace(/[^A-Za-z\s]/g, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0].toUpperCase())
-    .join('');
-}
-
-// "Intl. Conference on AI, / Quantum Computing & Security", built from the official title
-// and set on two lines so it locks up under "AIQSEC 2028".
-const { titleParts } = CONFERENCE;
-const SHORT_TITLE = [
-  `${titleParts.intro.replace(/^International\b/, 'Intl.')} ${initials(titleParts.lead)},`,
-  `${titleParts.accent} & ${titleParts.tail}`,
-];
 
 // On desktop the wordmark is the home link (as on the reference site), which leaves room
 // for the other eight links at 1180px. The mobile menu lists Home explicitly.
@@ -48,12 +30,14 @@ function Wordmark({ isHome }) {
         />
       </span>
       <span className="aq-wordmark__brand" aria-hidden="true">
-        <span className="aq-wordmark__title">
-          {CONFERENCE.acronym} <span className="aq-wordmark__year">{CONFERENCE.year}</span>
-        </span>
-        <span className="aq-wordmark__sub">
-          <span>{SHORT_TITLE[0]}</span> <span>{SHORT_TITLE[1]}</span>
-        </span>
+        <img
+          className="aq-wordmark__mascot"
+          src="/images/aiqsec-logo.png"
+          alt=""
+          width="960"
+          height="305"
+          decoding="async"
+        />
       </span>
     </a>
   );
