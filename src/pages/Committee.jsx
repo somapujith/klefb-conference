@@ -1,205 +1,331 @@
-import { Award, Users, BookOpen, Star, Briefcase, Globe, Mail } from 'lucide-react';
+import { ExternalLink, Mail } from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { CONFERENCE, CONFERENCE_SHORT } from '../data/conference';
+import { TRACKS } from '../data/tracks';
+import {
+  COMMITTEES,
+  HOST_COUNTRY,
+  committeeStats,
+  countryBreakdown,
+  isInternational,
+} from '../data/committee';
+import { scopusLink } from '../utils/scopus';
+import './Committee.css';
 
-export function Committee() {
-  const committeeData = [
+const STATS = committeeStats();
+const COUNTRIES = countryBreakdown();
+const CHAIR_COMMITTEES = COMMITTEES.filter((c) => c.kind === 'chairs');
+const LIST_COMMITTEES = COMMITTEES.filter((c) => c.kind === 'list');
+const TRACK_CHAIR_COUNT = TRACKS.reduce((n, t) => n + t.chairs.length, 0);
+const TRACK_SECTION = { id: 'track-chairs', title: 'Track Chairs', short: 'Track Chairs' };
+
+// Page order: chair committees, track chairs, then the list committees.
+const SECTIONS = [
+  ...CHAIR_COMMITTEES.map((c) => ({ ...c, count: c.people.length })),
+  { ...TRACK_SECTION, count: TRACK_CHAIR_COUNT },
+  ...LIST_COMMITTEES.map((c) => ({ ...c, count: c.people.length })),
+];
+const sectionNumber = (id) => SECTIONS.findIndex((s) => s.id === id) + 1;
+
+const STAT_ITEMS = [
+  { label: 'Members', value: STATS.members },
+  { label: 'Countries', value: STATS.countries },
+  { label: 'Institutions', value: STATS.institutions },
+  { label: 'International members', value: STATS.international },
+];
+
+const REVIEW_MAILTO = `mailto:${CONFERENCE.contact.email}?subject=${encodeURIComponent(
+  'TPC / reviewer interest – AIQSEC',
+)}`;
+
+const pad = (n) => String(n).padStart(2, '0');
+const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`;
+
+function CountryTag({ country }) {
+  if (!country) return null;
+  const intl = isInternational({ country });
+  return (
+    <span className={`aq-committee__country${intl ? ' aq-committee__country--intl' : ''}`}>
+      {country}
+    </span>
+  );
+}
+
+function ScopusLink({ person }) {
+  const { href, label, verified } = scopusLink(person);
+  return (
+    <a
+      className={`aq-committee__scopus${verified ? ' aq-committee__scopus--verified' : ''}`}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {label}
+      <span className="aq-sr-only">, {person.name} (opens in new tab)</span>
+      <ExternalLink aria-hidden="true" focusable="false" size={13} strokeWidth={2} />
+    </a>
+  );
+}
+
+function SectionHead({ id, title, count }) {
+  return (
+    <header className="aq-committee__head">
+      <span className="aq-committee__index" aria-hidden="true">
+        {pad(sectionNumber(id))}
+      </span>
+      <h2 id={`${id}-title`} className="aq-committee__title">
+        {title}
+      </h2>
+      <span className="aq-committee__count">{count}</span>
+    </header>
+  );
+}
+
+function affiliationLine(person) {
+  return person.designation ? `${person.designation}, ${person.affiliation}` : person.affiliation;
+}
+
+function ChairCommittee({ committee }) {
+  return (
+    <section
+      id={committee.id}
+      className="aq-committee__section"
+      aria-labelledby={`${committee.id}-title`}
+    >
+      <SectionHead
+        id={committee.id}
+        title={committee.title}
+        count={plural(committee.people.length, 'member')}
+      />
+      <ul className="aq-committee__chairs">
+        {committee.people.map((person, i) => (
+          <li key={person.name} className="aq-committee__chair">
+            <div className="aq-committee__chair-top">
+              <span className="aq-committee__chair-idx" aria-hidden="true">
+                {pad(i + 1)}
+              </span>
+              <CountryTag country={person.country} />
+            </div>
+            <p className="aq-committee__chair-name">{person.name}</p>
+            {person.designation && (
+              <p className="aq-committee__chair-designation">{person.designation}</p>
+            )}
+            <p className="aq-committee__chair-aff">{person.affiliation}</p>
+            {committee.showScopus && (
+              <div className="aq-committee__chair-foot">
+                <ScopusLink person={person} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TrackChairs() {
+  return (
+    <section
+      id={TRACK_SECTION.id}
+      className="aq-committee__section"
+      aria-labelledby={`${TRACK_SECTION.id}-title`}
+    >
+      <SectionHead
+        id={TRACK_SECTION.id}
+        title={TRACK_SECTION.title}
+        count={TRACK_CHAIR_COUNT ? plural(TRACK_CHAIR_COUNT, 'chair') : 'To be announced'}
+      />
+      <p className="aq-committee__intro">
+        Each of the {TRACKS.length} tracks has its own chairs, who run the desk review and write the
+        meta-reviews for papers submitted to that track.
+      </p>
+      <ul className="aq-committee__tracks">
+        {TRACKS.map((track) => (
+          <li key={track.id} className="aq-committee__track">
+            <span className="aq-committee__track-code">{track.code}</span>
+            <h3 className="aq-committee__track-title">
+              <a href={`/tracks#${track.id}`}>{track.title}</a>
+            </h3>
+            <div className="aq-committee__track-chairs">
+              {track.chairs.length > 0 ? (
+                <ul className="aq-committee__track-list">
+                  {track.chairs.map((chair) => (
+                    <li key={chair.name} className="aq-committee__track-chair">
+                      <span className="aq-committee__person-body">
+                        <span className="aq-committee__person-name">{chair.name}</span>
+                        <span className="aq-committee__person-aff">{affiliationLine(chair)}</span>
+                      </span>
+                      <span className="aq-committee__track-meta">
+                        <CountryTag country={chair.country} />
+                        <ScopusLink person={chair} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="aq-committee__tba">To be announced</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ListCommittee({ committee }) {
+  const groups = [
+    { key: 'international', label: 'International', people: committee.people.filter(isInternational) },
     {
-      title: "Honorary Chairs",
-      type: "vip",
-      icon: <Award className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Lydia Ray", role: "PROFESSOR, COMPUTER SCIENCES SCHOOL", affiliation: "Columbus State University, Georgia, USA" },
-        { name: "Osvaldo Gervasi", role: "PROFESSOR", affiliation: "University of Perugia, Italy" }
-      ]
+      key: 'national',
+      label: 'National',
+      people: committee.people.filter((p) => !isInternational(p)),
     },
-    {
-      title: "General Co-Chairs",
-      type: "vip",
-      icon: <Users className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Dr. Obsagilo", role: "ASSISTANT PROFESSOR", affiliation: "Wolleg University, Euthopia" },
-        { name: "Dr. L. Kotewara Rao", role: "ORGANIZING CHAIR", affiliation: "AIQSEC" },
-        { name: "Dr. Sk. Khaja Shareef", role: "ORGANIZING CHAIR", affiliation: "AIQSEC" },
-        { name: "Dr. Yeluri Prasanna", role: "PROFESSOR", affiliation: "AIQSEC" }
-      ]
-    },
-    {
-      title: "Program & Publication",
-      type: "vip",
-      icon: <BookOpen className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Dr. Ramesh Vatambeti", role: "PROFESSOR, DEPT OF CSE", affiliation: "Tezpur University, Assam, India" },
-        { name: "Dr. Koteswararao CH", role: "ASSOCIATE PROFESSOR, DEPT OF IT", affiliation: "Guru Ghasidas Vishwavidyalaya, Bilaspur" }
-      ]
-    },
-    {
-      title: "Advisory Committee",
-      type: "list",
-      icon: <Star className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Dr. Sreenath Itekala", affiliation: "AIQSEC" },
-        { name: "Dr. Srinivas Sunkara", affiliation: "AIQSEC" },
-        { name: "Dr. Mudulkar Raju", affiliation: "AIQSEC" },
-        { name: "Dr. Subbarayudu", affiliation: "AIQSEC" },
-        { name: "Dr. Rameshbabu", affiliation: "Narsimha Reddy Clg" },
-        { name: "P Sirisha", affiliation: "AIQSEC" },
-        { name: "Dr. Sri Ram Murthy", affiliation: "AIQSEC" }
-      ]
-    },
-    {
-      title: "Technical Program Committee",
-      type: "list",
-      icon: <Briefcase className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Dr. AnandaKumar", affiliation: "NIT K Surathkal" },
-        { name: "Dr. Pranesh Das", affiliation: "NIT Calicut" },
-        { name: "Dr. Jayakumar Loganthan", affiliation: "NIT Agartala" },
-        { name: "Dr. Mrinal Kanti Debbarma", affiliation: "NIT Agartala" },
-        { name: "Dr Jagadeesh M S", role: "ASSOCIATE PROFESSOR", affiliation: "NITTTR Kolkata" },
-        { name: "Dr. Vaibhav Soni", role: "ASSISTANT PROFESSOR", affiliation: "MANIT Bhopal" },
-        { name: "Shridhar Sanshi", affiliation: "NITK Surathkal" },
-        { name: "Dr. S. Ganapathy", role: "ASSOCIATE PROFESSOR", affiliation: "NITTTR Bhopal" }
-      ]
-    },
-    {
-      title: "Organizing Committee",
-      type: "list",
-      icon: <Users className="w-5 h-5 text-blue-600" />,
-      members: [
-        { name: "Dr. Shivayya", affiliation: "AIQSEC" },
-        { name: "Bedudoori Dwarakanth", affiliation: "AIQSEC" },
-        { name: "Haritha", affiliation: "AIQSEC" },
-        { name: "Dr. Jagan Mohan Reddy", affiliation: "AIQSEC" },
-        { name: "Dr. Venkateshwara Rao", affiliation: "AIQSEC" },
-        { name: "Gayathri", affiliation: "AIQSEC" },
-        { name: "Dr. Vadlamudi MuniRaju Naidu", affiliation: "AIQSEC" },
-        { name: "Anitha Cherukuri", affiliation: "AIQSEC" },
-        { name: "Dr. Prabhu Mohandass", affiliation: "NIT Calicut" },
-        { name: "Vardhmaan", affiliation: "AIQSEC" },
-        { name: "Chandusha", affiliation: "AIQSEC" }
-      ]
-    }
-  ];
+  ].filter((g) => g.people.length > 0);
 
   return (
-    <div className="min-h-screen bg-slate-50/50 font-sans selection:bg-blue-100 selection:text-blue-900 pb-32">
-      
-      {/* Hero Section */}
-      <section className="pt-40 pb-24 md:pt-48 md:pb-32 px-4 bg-gradient-to-b from-white to-slate-50/50">
-        <div className="container mx-auto max-w-5xl text-center">
-          <h1 className="heading-large text-5xl md:text-7xl font-bold text-slate-900 mb-6 tracking-tight">
-            Conference <span className="text-blue-600">Committee</span>
-          </h1>
-          <p className="subheading-large text-slate-500 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
-            Meet the distinguished professionals organizing AIQSEC 2026.
-          </p>
+    <section
+      id={committee.id}
+      className="aq-committee__section"
+      aria-labelledby={`${committee.id}-title`}
+    >
+      <SectionHead
+        id={committee.id}
+        title={committee.title}
+        count={plural(committee.people.length, 'member')}
+      />
+      {groups.map((group) => (
+        <div key={group.key} className="aq-committee__group">
+          <h3 className="aq-label aq-committee__group-title">
+            {group.label}
+            <span className="aq-committee__group-n">
+              <span className="aq-sr-only">, </span>
+              {group.people.length}
+              <span className="aq-sr-only"> {group.people.length === 1 ? 'member' : 'members'}</span>
+            </span>
+          </h3>
+          <ul className="aq-committee__list">
+            {group.people.map((person, i) => (
+              <li key={person.name} className="aq-committee__person">
+                <span className="aq-committee__person-idx" aria-hidden="true">
+                  {pad(i + 1)}
+                </span>
+                <span className="aq-committee__person-body">
+                  <span className="aq-committee__person-name">{person.name}</span>
+                  <span className="aq-committee__person-aff">{affiliationLine(person)}</span>
+                </span>
+                <CountryTag country={person.country} />
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
+      ))}
+    </section>
+  );
+}
 
-      {/* Committee Sections */}
-      <section className="px-4 py-16 md:py-24">
-        <div className="container mx-auto max-w-7xl space-y-24 md:space-y-32">
-          
-          {committeeData.map((section, idx) => (
-            <div key={idx} className="flex flex-col items-center">
-              
-              {/* Section Header */}
-              <div className="flex flex-col items-center mb-12 text-center">
-                <div className="w-12 h-12 bg-white border border-slate-200 shadow-sm flex items-center justify-center rounded-full mb-5">
-                  {section.icon}
+export function Committee() {
+  useDocumentTitle('Committee');
+
+  return (
+    <>
+      <PageHero
+        eyebrow="Committee"
+        title={`The people behind ${CONFERENCE_SHORT}`}
+        lede={`An international, multi-institution committee leads the technical programme, peer review and organisation of ${CONFERENCE_SHORT}: ${STATS.members} members from ${STATS.institutions} institutions in ${STATS.countries} countries.`}
+      />
+
+      <div className="aq-committee">
+        <div className="aq-container">
+          <section className="aq-committee__overview" aria-label="Committee representation">
+            <dl className="aq-committee__stats">
+              {STAT_ITEMS.map((item) => (
+                <div key={item.label} className="aq-committee__stat">
+                  <dt className="aq-label">{item.label}</dt>
+                  <dd>{item.value}</dd>
                 </div>
-                <h2 className="heading-large text-2xl md:text-3xl font-bold text-slate-900">
-                  {section.title}
-                </h2>
-                <div className="w-12 h-0.5 bg-blue-600 mt-5 rounded-full opacity-30"></div>
-              </div>
+              ))}
+            </dl>
 
-              {/* VIP Layout (Horizontal Cards) */}
-              {section.type === "vip" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl mx-auto">
-                  {section.members.map((member, memberIdx) => (
-                    <div 
-                      key={memberIdx} 
-                      className="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col items-center text-center group hover:-translate-y-0.5"
-                    >
-                      <h3 className="text-lg font-bold text-slate-900 mb-1 group-hover:text-blue-700 transition-colors">
-                        {member.name}
-                      </h3>
-                      
-                      {member.role && (
-                        <p className="text-blue-600 text-[10px] tracking-widest font-bold uppercase mb-2">
-                          {member.role}
-                        </p>
-                      )}
-                      
-                      {member.affiliation && (
-                        <p className="text-slate-500 text-sm leading-relaxed">
-                          {member.affiliation}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* List Layout (Directory Rows inside a massive clean container) */}
-              {section.type === "list" && (
-                <div className="bg-white rounded-[2rem] border border-slate-200/60 shadow-sm p-6 md:p-10 w-full max-w-5xl mx-auto">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-2">
-                    {section.members.map((member, memberIdx) => (
-                      <div 
-                        key={memberIdx}
-                        className={`flex flex-col items-center text-center py-4 border-b border-slate-100 px-4 rounded-xl -mx-4 hover:bg-slate-50/50 transition-colors
-                          ${memberIdx >= section.members.length - 2 ? 'md:border-0' : ''} 
-                          ${memberIdx === section.members.length - 1 ? 'border-0' : ''}
-                        `}
-                      >
-                        <span className="font-bold text-slate-900">{member.name}</span>
-                        {member.affiliation && (
-                          <span className="text-sm text-slate-500 mt-0.5">{member.affiliation}</span>
-                        )}
-                        {member.role && (
-                          <span className="text-[10px] font-bold text-blue-600 tracking-wider uppercase mt-1">
-                            {member.role}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+            <div className="aq-committee__countries">
+              <p id="committee-countries" className="aq-label aq-committee__overview-label">
+                By country
+              </p>
+              <ul className="aq-committee__country-list" aria-labelledby="committee-countries">
+                {COUNTRIES.map(({ country, count }) => (
+                  <li
+                    key={country}
+                    className={`aq-committee__country-chip${
+                      country !== HOST_COUNTRY ? ' aq-committee__country-chip--intl' : ''
+                    }`}
+                  >
+                    {country}
+                    <span className="aq-committee__chip-n">
+                      <span className="aq-sr-only">: </span>
+                      {count}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
+
+            <nav className="aq-committee__jump" aria-labelledby="committee-jump">
+              <p id="committee-jump" className="aq-label aq-committee__overview-label">
+                Jump to
+              </p>
+              <ul className="aq-committee__chips">
+                {SECTIONS.map((s) => (
+                  <li key={s.id}>
+                    <a className="aq-committee__chip" href={`#${s.id}`}>
+                      {s.short}
+                      <span className="aq-committee__chip-n">
+                        <span className="aq-sr-only">, </span>
+                        {s.count > 0 ? s.count : 'TBA'}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </section>
+
+          <p className="aq-committee__note">
+            <strong>Scopus profile</strong> links a confirmed Scopus author record.{' '}
+            <strong>Find on Scopus</strong> opens a Scopus author search by name.
+          </p>
+
+          {CHAIR_COMMITTEES.map((committee) => (
+            <ChairCommittee key={committee.id} committee={committee} />
           ))}
 
-        </div>
-      </section>
+          <TrackChairs />
 
-      {/* Floating Join Our Committee Card */}
-      <section className="px-4 pb-24">
-        <div className="container mx-auto max-w-4xl">
-          <div className="bg-white rounded-[2.5rem] p-12 md:p-16 border border-slate-200 shadow-sm text-center relative overflow-hidden group hover:shadow-md transition-shadow">
-            
-            <div className="w-16 h-16 bg-slate-50 border border-slate-100 text-slate-700 rounded-full flex items-center justify-center mx-auto mb-8 relative z-10 group-hover:scale-110 transition-transform duration-500">
-              <Globe className="w-6 h-6" />
+          {LIST_COMMITTEES.map((committee) => (
+            <ListCommittee key={committee.id} committee={committee} />
+          ))}
+
+          <section className="aq-committee__cta" aria-labelledby="committee-cta-title">
+            <div className="aq-committee__cta-body">
+              <p className="aq-label aq-committee__cta-eyebrow">Reviewers &amp; TPC</p>
+              <h2 id="committee-cta-title" className="aq-committee__cta-title">
+                Would you like to review for {CONFERENCE.acronym}?
+              </h2>
+              <p className="aq-committee__cta-text">
+                We are growing the Technical Program Committee and reviewer pool for {CONFERENCE_SHORT}{' '}
+                and especially welcome researchers from outside {HOST_COUNTRY} and from institutions not
+                yet represented. Write to us with your research area and a link to your Scopus, ORCID or
+                Google Scholar profile.
+              </p>
             </div>
-            
-            <h3 className="heading-large text-3xl font-bold text-slate-900 mb-6 relative z-10">
-              Join Our Committee
-            </h3>
-            
-            <p className="body-large text-slate-500 mb-10 max-w-xl mx-auto leading-relaxed relative z-10">
-              Interested in contributing to AIQSEC 2026? We welcome enthusiastic professionals to join our committee and help shape the future of tech.
-            </p>
-            
-            <button className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-10 py-4 rounded-full font-bold text-sm transition-all duration-300 shadow-sm hover:shadow hover:-translate-y-0.5 relative z-10 flex items-center gap-3 mx-auto">
-              <Mail className="w-4 h-4 text-slate-400" />
-              Contact Committee Chair
-            </button>
-            
-          </div>
+            <a className="aq-committee__cta-link" href={REVIEW_MAILTO}>
+              <Mail aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+              <span className="aq-sr-only">Email </span>
+              {CONFERENCE.contact.email}
+            </a>
+          </section>
         </div>
-      </section>
-
-    </div>
+      </div>
+    </>
   );
 }

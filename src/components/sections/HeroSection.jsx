@@ -1,104 +1,146 @@
-import { Badge } from '../ui/Badge';
-import { Button } from '../ui/Button';
+import { useEffect, useState } from 'react';
+import { ArrowRight, CalendarDays, MapPin, Users } from 'lucide-react';
+import {
+  CONFERENCE,
+  CONFERENCE_DATES,
+  CONFERENCE_SHORT,
+  IEEE_STATUS,
+  ORGANIZERS,
+  dateStatus,
+  daysUntil,
+  formatDateRange,
+} from '../../data/conference';
+import { TRACKS } from '../../data/tracks';
+import './HeroSection.css';
+
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+const { venue, titleParts } = CONFERENCE;
+// "KLH University, Bachupally–Bowrampet Campus" -> "KLH, Bachupally–Bowrampet" for the compact facts strip.
+const CAMPUS_SHORT = venue.name.replace(/ University| Campus/g, '');
+const CAMPUS_REGION = `${venue.city}, ${venue.state}, ${venue.country}`;
+// "Koneru Lakshmaiah Education Foundation (KL Deemed to be University)" -> foundation name only.
+const ORGANISER_NAME = ORGANIZERS.organizer.name.split(' (')[0];
+const HOST_SHORT = `${venue.name.split(',')[0]} · ${venue.city}`;
+const MODE_LABEL = CONFERENCE.mode.replace('-', ' ');
+const TRACK_COUNT_WORD = NUMBER_WORDS[TRACKS.length] ?? String(TRACKS.length);
+
+const iconProps = { size: 24, strokeWidth: 1.5, 'aria-hidden': true, focusable: false };
+
+function CountdownStatus() {
+  const [now, setNow] = useState(() => new Date());
+  const status = dateStatus(CONFERENCE_DATES, now);
+
+  useEffect(() => {
+    if (status === 'past') return undefined;
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+
+  let pill;
+  let note;
+  if (status === 'current') {
+    pill = 'Happening now';
+    note = `${CONFERENCE_SHORT} is in session in ${venue.city}`;
+  } else if (status === 'past') {
+    pill = 'Thank you for attending';
+    note = `${CONFERENCE_SHORT} has concluded`;
+  } else {
+    const days = daysUntil(CONFERENCE_DATES, now);
+    pill = `${days} ${days === 1 ? 'day' : 'days'} to go`;
+    note = `Until ${CONFERENCE_SHORT} opens in ${venue.city}`;
+  }
+
+  return (
+    <li className={`aq-hero__fact aq-hero__fact--status aq-hero__fact--${status}`}>
+      <span className="aq-hero__status">{pill}</span>
+      <span className="aq-hero__status-note">{note}</span>
+    </li>
+  );
+}
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[95vh] flex items-center justify-center overflow-hidden bg-white pt-16 pb-32">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
-        {[...Array(15)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute left-1/2 top-1/2 -ml-16 -mt-20 w-32 h-44 bg-white border border-slate-200 rounded shadow-xl overflow-hidden shadow-slate-200/50 will-change-transform"
-          >
-            <div className="p-3 space-y-2 opacity-80">
-              <div className="h-1 w-1/2 bg-slate-300 mb-2 rounded-full"></div>
-              <div className="space-y-1">
-                <div className="h-0.5 w-full bg-slate-100 rounded-full"></div>
-                <div className="h-0.5 w-full bg-slate-100 rounded-full"></div>
-                <div className="h-0.5 w-3/4 bg-slate-100 rounded-full"></div>
-              </div>
-              {i % 2 === 1 && (
-                <div className="flex items-end gap-1 h-8 mt-4">
-                  <div className="bg-primary/20 w-full h-1/2 rounded-t-sm"></div>
-                  <div className="bg-primary/20 w-full h-full rounded-t-sm"></div>
-                  <div className="bg-primary/20 w-full h-2/3 rounded-t-sm"></div>
-                </div>
-              )}
-              <div className="pt-4 space-y-1">
-                <div className="h-0.5 w-full bg-slate-50 rounded-full"></div>
-                <div className="h-0.5 w-5/6 bg-slate-50 rounded-full"></div>
-              </div>
-              <div className="absolute bottom-2 right-2 text-[6px] font-mono text-slate-300 uppercase tracking-tighter">
-                KLEFB '26
-              </div>
+    <section className="aq-hero" aria-labelledby="aq-hero-title">
+      <div className="aq-hero__stage">
+        <img
+          className="aq-hero__photo"
+          src="/images/klh-bachupally-campus.webp"
+          alt={`The academic building and courtyard at ${venue.name}, ${venue.city}`}
+          width="1672"
+          height="941"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="aq-container aq-hero__inner">
+          <div className="aq-hero__copy">
+            <p className="aq-hero__edition">
+              <span>{CONFERENCE_SHORT}</span>
+              <span className="aq-hero__edition-tag">{CONFERENCE.edition} edition</span>
+            </p>
+
+            <h1 id="aq-hero-title" className="aq-hero__title" aria-label={CONFERENCE.name}>
+              <span className="aq-hero__intro">{titleParts.intro}</span>
+              {titleParts.lead}
+              <br />
+              <em>{titleParts.accent}</em>{'\u00a0'}&amp;
+              <br />
+              {titleParts.tail}
+            </h1>
+
+            <p className="aq-hero__tagline">{CONFERENCE.tagline}</p>
+
+            <p className="aq-hero__host">
+              Organised by {ORGANISER_NAME}
+              <br />
+              <strong>{HOST_SHORT}</strong>
+            </p>
+
+            <p className="aq-hero__ieee">{IEEE_STATUS.short}</p>
+
+            <div className="aq-hero__actions">
+              <a className="aq-hero__cta" href="/call-for-papers#submit">
+                Submit your paper
+                <ArrowRight size={16} strokeWidth={2} aria-hidden="true" focusable="false" />
+              </a>
+              <a className="aq-hero__explore" href="/tracks">
+                Explore the {TRACK_COUNT_WORD} tracks
+                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" focusable="false" />
+              </a>
             </div>
           </div>
-        ))}
-      </div>
-
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.8]">
-        <img
-          alt=""
-          className="w-full h-full object-cover"
-          loading="eager"
-          fetchPriority="high"
-          src="/assets/hero-v-oLfqzb.jpg"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-transparent to-blue-500/10 mix-blend-overlay"></div>
-      </div>
-
-      <div className="absolute inset-0 z-1 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/20 rounded-full blur-[130px] opacity-40 animate-pulse duration-3000"></div>
-        <div className="absolute top-1/4 right-1/4 w-[400px] h-[400px] bg-blue-400/15 rounded-full blur-[100px] opacity-30 animate-pulse duration-5000"></div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.4)_0%,rgba(248,250,252,1)_95%)]"></div>
-      </div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-5xl mx-auto text-center">
-          <Badge>AIQSEC 2027 • KL University, Bachupally</Badge>
-
-          <h1
-            className="text-6xl md:text-8xl lg:text-9xl font-bold tracking-tighter text-slate-900 mb-8 leading-[0.95]"
-            style={{ fontFamily: "'Montserrat', sans-serif" }}
-          >
-            <span className="whitespace-nowrap">The Next Era of</span><br />
-            <span className="text-primary">Advanced Computing</span>
-          </h1>
-
-          <p className="text-xl md:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto leading-relaxed font-light">
-            The premier venue for presenting groundbreaking research in advanced computing systems, AI architecture, and
-            sustainable technology.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Button href="/call-for-papers" variant="primary" testId="button-hero-cfp">
-              Submit Paper
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="lucide lucide-arrow-right ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </Button>
-            <Button href="/schedule" variant="secondary" testId="button-hero-schedule">
-              View Program
-            </Button>
-          </div>
-
-          <p className="mt-6 text-sm text-slate-500 font-light tracking-wide">
-            IEEE acceptance under process
-          </p>
         </div>
+      </div>
+
+      <div className="aq-hero__details">
+        <ul className="aq-container aq-hero__facts" aria-label="Conference details">
+          <li className="aq-hero__fact">
+            <CalendarDays {...iconProps} />
+            <div>
+              <span className="aq-hero__fact-label">Conference dates</span>
+              <strong className="aq-hero__fact-value">
+                <time dateTime={CONFERENCE_DATES.date}>{formatDateRange(CONFERENCE_DATES)}</time>
+              </strong>
+            </div>
+          </li>
+          <li className="aq-hero__fact">
+            <MapPin {...iconProps} />
+            <div>
+              <span className="aq-hero__fact-label">Host campus</span>
+              <strong className="aq-hero__fact-value">{CAMPUS_SHORT}</strong>
+              <span className="aq-hero__fact-note">{CAMPUS_REGION}</span>
+            </div>
+          </li>
+          <li className="aq-hero__fact">
+            <Users {...iconProps} />
+            <div>
+              <span className="aq-hero__fact-label">Mode</span>
+              <strong className="aq-hero__fact-value">{MODE_LABEL}</strong>
+              <span className="aq-hero__fact-note">Papers presented on site</span>
+            </div>
+          </li>
+          <CountdownStatus />
+        </ul>
       </div>
     </section>
   );

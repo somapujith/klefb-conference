@@ -1,337 +1,409 @@
-import { CreditCard, Check } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, BadgeCheck, CalendarCheck, CalendarClock, MapPin } from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
+import { CONFERENCE, CONFERENCE_SHORT, IMPORTANT_DATES, formatDateRange } from '../data/conference';
+import { MIN_IEEE_DISCOUNT, REGISTRATION_FEES, formatFee, ieeeDiscount } from '../data/registrationFees';
+import './Registration.css';
 
-const REGISTRATION_STORAGE_KEY = 'aiqsec_registration_selections';
+// Shared with the Payment page, which clears it after a successful payment.
+const STORAGE_KEY = 'aiqsec_registration_selections';
+const DEFAULT_REGION = 'india';
+const REGION_IDS = Object.keys(REGISTRATION_FEES);
+
+const notification = IMPORTANT_DATES.find((d) => d.id === 'notification');
+const cameraReady = IMPORTANT_DATES.find((d) => d.id === 'camera-ready');
+const notificationDate = notification ? formatDateRange(notification) : 'the notification date';
+const cameraReadyDate = cameraReady ? formatDateRange(cameraReady) : 'the camera-ready deadline';
+
+const EMPTY_SELECTION = { region: DEFAULT_REGION, mainId: null, addOnIds: [] };
+
+/** Find a saved entry in the current fee data, by id first and then by name. */
+function lookup(options, entry) {
+  if (entry.id) {
+    const byId = options.find((o) => o.id === entry.id);
+    if (byId) return byId;
+  }
+  return options.find((o) => o.name === entry.name) ?? null;
+}
+
+/**
+ * Restore the last selection. Saved items that no longer exist in the current fee data
+ * are dropped, and prices are always taken from the current data, never from storage.
+ */
+function loadSelection() {
+  if (typeof window === 'undefined') return EMPTY_SELECTION;
+
+  let saved;
+  try {
+    saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');
+  } catch {
+    return EMPTY_SELECTION;
+  }
+  if (!saved || typeof saved !== 'object') return EMPTY_SELECTION;
+
+  const region = REGION_IDS.includes(saved.region) ? saved.region : DEFAULT_REGION;
+  const schedule = REGISTRATION_FEES[region];
+  const mainOptions = schedule.categories.flatMap((c) => c.items);
+  let mainId = null;
+  const addOnIds = [];
+
+  for (const entry of Array.isArray(saved.items) ? saved.items : []) {
+    if (!entry || typeof entry !== 'object') continue;
+    const main = lookup(mainOptions, entry);
+    if (main) {
+      mainId ??= main.id;
+      continue;
+    }
+    const addOn = lookup(schedule.addOns, entry);
+    if (addOn && !addOnIds.includes(addOn.id)) addOnIds.push(addOn.id);
+  }
+
+  return { region, mainId, addOnIds };
+}
+
+/** Selected items in the shape the Payment page reads: { id, name, price, isAddon }. */
+function buildItems({ region, mainId, addOnIds }) {
+  const { categories, addOns, currency } = REGISTRATION_FEES[region];
+  const items = [];
+  for (const category of categories) {
+    const main = category.items.find((i) => i.id === mainId);
+    if (main) {
+      items.push({ id: main.id, name: main.name, price: formatFee(main.amount, currency), isAddon: false, amount: main.amount, category });
+    }
+  }
+  for (const addOn of addOns) {
+    if (addOnIds.includes(addOn.id)) {
+      items.push({ id: addOn.id, name: addOn.name, price: formatFee(addOn.amount, currency), isAddon: true, amount: addOn.amount });
+    }
+  }
+  return items;
+}
+
+/** Strip the display-only fields before the items leave this page. */
+function toContract(items) {
+  return items.map(({ id, name, price, isAddon }) => ({ id, name, price, isAddon }));
+}
+
+/** Total in the format the Payment page has always shown: ₹8,900 or $250.00. */
+function formatTotal(amount, currency) {
+  if (currency === 'USD') return `$${amount.toFixed(2)}`;
+  return `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+}
+
+const POLICY_NOTES = [
+  {
+    id: 'ieee',
+    Icon: BadgeCheck,
+    title: 'IEEE membership is verified',
+    text: 'IEEE member and IEEE student member rates need a current IEEE membership number. The organisers verify it before confirming your registration.',
+  },
+  {
+    id: 'deadline',
+    Icon: CalendarClock,
+    title: `One author per paper registers by ${cameraReadyDate}`,
+    text: 'At least one author of each accepted paper must register by the camera-ready deadline.',
+  },
+  {
+    id: 'in-person',
+    Icon: MapPin,
+    title: 'Papers are presented in person',
+    text: CONFERENCE.modeNote,
+  },
+  {
+    id: 'after-acceptance',
+    Icon: CalendarCheck,
+    title: 'Register after acceptance',
+    text: `Authors should register only after they receive the acceptance notification, due on ${notificationDate}.`,
+  },
+];
 
 export function Registration() {
+  useDocumentTitle('Registration');
   const { addToast } = useToast();
-  const [region, setRegion] = useState(() => {
-    if (typeof window === 'undefined') return 'india';
-    const saved = localStorage.getItem(REGISTRATION_STORAGE_KEY);
-    return saved ? JSON.parse(saved).region : 'india';
-  });
+  const [selection, setSelection] = useState(loadSelection);
+  const firstOptionRef = useRef(null);
 
-  const [selectedItems, setSelectedItems] = useState(() => {
-    if (typeof window === 'undefined') return [];
-    const saved = localStorage.getItem(REGISTRATION_STORAGE_KEY);
-    return saved ? JSON.parse(saved).items : [];
-  });
+  const { region, mainId, addOnIds } = selection;
+  const schedule = REGISTRATION_FEES[region];
+  const { currency } = schedule;
 
-  // Save selections to localStorage whenever they change
+  const items = useMemo(() => buildItems(selection), [selection]);
+  const mainItem = items.find((i) => !i.isAddon) ?? null;
+  const addOnItems = items.filter((i) => i.isAddon);
+  const totalAmount = items.reduce((sum, i) => sum + i.amount, 0);
+  const total = formatTotal(totalAmount, currency);
+
+  const mainBase = mainItem?.category.items.find((i) => !i.ieee);
+  const mainSaving = mainItem && mainBase && mainItem.id !== mainBase.id ? mainBase.amount - mainItem.amount : 0;
+
   useEffect(() => {
-    localStorage.setItem(REGISTRATION_STORAGE_KEY, JSON.stringify({ items: selectedItems, region }));
-  }, [selectedItems, region]);
-
-  const handleItemSelect = (itemName, itemPrice, isAddon = false) => {
-    setSelectedItems(prev => {
-      const exists = prev.find(item => item.name === itemName);
-
-      if (exists) {
-        // Remove if already selected
-        return prev.filter(item => item.name !== itemName);
-      } else {
-        if (isAddon) {
-          // Add-ons can be multiple
-          return [...prev, { name: itemName, price: itemPrice, isAddon: true }];
-        } else {
-          // Main categories are mutually exclusive - replace previous main category
-          const addOns = prev.filter(item => item.isAddon);
-          return [...addOns, { name: itemName, price: itemPrice, isAddon: false }];
-        }
-      }
-    });
-  };
-
-  const calculateTotal = () => {
-    if (selectedItems.length === 0) return '₹0';
-
-    const total = selectedItems.reduce((sum, item) => {
-      const priceStr = item.price.replace(/[₹$,]/g, '').trim();
-      return sum + parseFloat(priceStr);
-    }, 0);
-
-    const isCurrency = selectedItems[0].price.includes('$');
-    if (isCurrency) {
-      return `$${total.toFixed(2)}`;
-    } else {
-      return `₹${total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: toContract(items), region }));
+    } catch {
+      /* storage unavailable: the selection still works for this visit */
     }
+  }, [items, region]);
+
+  const changeRegion = (next) => {
+    if (next === region) return;
+    setSelection({ region: next, mainId: null, addOnIds: [] });
   };
 
-  const getMainCategory = () => selectedItems.find(item => !item.isAddon);
-  const getAddOns = () => selectedItems.filter(item => item.isAddon);
+  const selectMain = (id) => setSelection((s) => ({ ...s, mainId: id }));
 
-  const handleProceedToPayment = () => {
-    const mainCategory = getMainCategory();
-    if (!mainCategory) {
-      addToast('Please select a registration category (Student, Professional, or Attendee)', 'error');
+  const toggleAddOn = (id) =>
+    setSelection((s) => ({
+      ...s,
+      addOnIds: s.addOnIds.includes(id) ? s.addOnIds.filter((a) => a !== id) : [...s.addOnIds, id],
+    }));
+
+  const clearSelection = () => setSelection((s) => ({ ...s, mainId: null, addOnIds: [] }));
+
+  const proceedToPayment = () => {
+    if (!mainItem) {
+      addToast('Choose a registration category before you proceed to payment.', 'error');
+      firstOptionRef.current?.focus();
       return;
     }
-
-    // Encode selected items
-    const encodedItems = encodeURIComponent(JSON.stringify(selectedItems));
-    const totalAmount = calculateTotal();
-    window.location.href = `/payment?items=${encodedItems}&total=${encodeURIComponent(totalAmount)}&region=${region}`;
+    const encodedItems = encodeURIComponent(JSON.stringify(toContract(items)));
+    window.location.href = `/payment?items=${encodedItems}&total=${encodeURIComponent(total)}&region=${region}`;
   };
-
-  const pricingData = {
-    india: {
-      categories: [
-        {
-          label: 'Student',
-          items: [
-            { name: 'Any Society + IEEE', price: '₹7,500' },
-            { name: 'IEEE Student Member', price: '₹8,000' },
-            { name: 'Non-IEEE Student', price: '₹9,500' },
-          ]
-        },
-        {
-          label: 'Professional',
-          items: [
-            { name: 'IEEE Professional + Society', price: '₹8,500' },
-            { name: 'IEEE Professional Only', price: '₹9,000' },
-            { name: 'Professional Non-IEEE', price: '₹10,500' },
-          ]
-        },
-        {
-          label: 'Attendee',
-          items: [
-            { name: 'Attendee Only', price: '₹3,500' },
-          ]
-        }
-      ],
-      addOns: [
-        { name: 'Extra per page', price: '₹500' },
-        { name: 'Additional Certificate', price: '₹500' },
-      ]
-    },
-    international: {
-      categories: [
-        {
-          label: 'Student',
-          items: [
-            { name: 'IEEE Student + Society', price: '$120' },
-            { name: 'IEEE Student Member', price: '$170' },
-            { name: 'Non-IEEE Student', price: '$220' },
-          ]
-        },
-        {
-          label: 'Professional',
-          items: [
-            { name: 'IEEE Professional + Society', price: '$220' },
-            { name: 'IEEE Professional Only', price: '$250' },
-            { name: 'Professional Non-IEEE', price: '$350' },
-          ]
-        },
-        {
-          label: 'Attendee',
-          items: [
-            { name: 'Attendee Only', price: '$120' },
-          ]
-        }
-      ],
-      addOns: [
-        { name: 'Extra per page', price: '$50' },
-        { name: 'Additional Certificate', price: '$50' },
-      ]
-    }
-  };
-
-  const currentData = region === 'india' ? pricingData.india : pricingData.international;
 
   return (
-    <div className="bg-white min-h-screen pb-32">
-      {/* ── Header ── */}
-      <div className="pt-48 pb-20 text-center px-6 mt-8">
-        <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold text-slate-900 tracking-tight leading-tight mb-6">
-          Conference <span className="text-blue-600">Registration</span>
-        </h1>
-        <p className="text-base text-slate-600 max-w-2xl mx-auto leading-relaxed font-normal">
-          Select your registration category and complete the payment to secure your participation at AIQSEC 2027.
-        </p>
-      </div>
+    <div className="aq-reg">
+      <PageHero
+        eyebrow="Registration"
+        title={`Register for ${CONFERENCE_SHORT}`}
+        lede={`IEEE members and IEEE student members save at least ${MIN_IEEE_DISCOUNT}% on every category.`}
+      >
+        <dl className="aq-reg__facts">
+          <div className="aq-reg__fact">
+            <dt className="aq-label">Format</dt>
+            <dd>{CONFERENCE.mode}</dd>
+          </div>
+          <div className="aq-reg__fact">
+            <dt className="aq-label">Acceptance notification</dt>
+            <dd>{notificationDate}</dd>
+          </div>
+          <div className="aq-reg__fact">
+            <dt className="aq-label">Author registration closes</dt>
+            <dd>{cameraReadyDate}</dd>
+          </div>
+        </dl>
+      </PageHero>
 
-      {/* ── Region Toggle ── */}
-      <div className="max-w-4xl mx-auto px-6 mb-12 mt-12">
-        <div className="flex justify-center gap-4 flex-wrap">
-          <button
-            onClick={() => setRegion('india')}
-            className={`px-6 py-3 rounded-full font-semibold transition-all duration-200 whitespace-nowrap backdrop-blur-sm ${
-              region === 'india'
-                ? 'bg-white/30 text-black border border-black shadow-lg'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            India (INR)
-          </button>
-          <button
-            onClick={() => setRegion('international')}
-            className={`px-6 py-3 rounded-full font-semibold transition-all duration-200 whitespace-nowrap backdrop-blur-sm ${
-              region === 'international'
-                ? 'bg-white/30 text-black border border-black shadow-lg'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            International (USD)
-          </button>
-        </div>
-      </div>
-
-      {/* ── Pricing Categories ── */}
-      <div className="max-w-5xl mx-auto px-6">
-        <div className="space-y-8">
-          {/* Main Categories */}
-          {currentData.categories.map((category, catIdx) => (
-            <div key={catIdx} className="space-y-4">
-              {/* Category Title */}
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-8 w-1 bg-blue-600 rounded-full"></div>
-                <h2 className="text-2xl font-bold text-slate-900">{category.label}</h2>
-              </div>
-
-              {/* Category Items Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {category.items.map((item, itemIdx) => {
-                  const isSelected = selectedItems.some(s => s.name === item.name);
-                  return (
-                    <div
-                      key={itemIdx}
-                      onClick={() => handleItemSelect(item.name, item.price, false)}
-                      className={`rounded-2xl p-6 transition-all duration-200 cursor-pointer group ${
-                        isSelected
-                          ? 'bg-blue-50 border-2 border-blue-600 shadow-lg'
-                          : 'bg-white border border-slate-200 hover:shadow-lg hover:border-blue-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
-                          <h3 className={`text-base font-semibold transition-colors ${
-                            isSelected ? 'text-blue-600' : 'text-slate-900 group-hover:text-blue-600'
-                          }`}>
-                            {item.name}
-                          </h3>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className={`text-2xl font-bold tabular-nums ${
-                            isSelected ? 'text-blue-600' : 'text-blue-600'
-                          }`}>
-                            {item.price}
-                          </p>
-                        </div>
-                      </div>
-                      {isSelected && (
-                        <div className="mt-4 flex items-center gap-2 text-blue-600 font-semibold text-sm">
-                          <Check size={18} />
-                          Selected
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          {/* Additional Charges Section */}
-          <div className="mt-12 pt-8 border-t-2 border-slate-200">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-8 w-1 bg-slate-400 rounded-full"></div>
-              <h2 className="text-2xl font-bold text-slate-900">Additional Charges</h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {currentData.addOns.map((addon, addonIdx) => {
-                const isSelected = selectedItems.some(s => s.name === addon.name);
+      <div className="aq-container aq-reg__layout">
+        <div className="aq-reg__main">
+          {/* Region / currency */}
+          <div className="aq-reg__region">
+            <p id="aq-reg-region-label" className="aq-label aq-reg__kicker">
+              Fee schedule
+            </p>
+            <div className="aq-reg__seg" role="radiogroup" aria-labelledby="aq-reg-region-label" aria-describedby="aq-reg-region-hint">
+              {REGION_IDS.map((id) => {
+                const s = REGISTRATION_FEES[id];
+                const on = region === id;
                 return (
-                  <div
-                    key={addonIdx}
-                    onClick={() => handleItemSelect(addon.name, addon.price, true)}
-                    className={`rounded-2xl p-6 transition-all duration-200 cursor-pointer ${
-                      isSelected
-                        ? 'bg-blue-50 border-2 border-blue-600 shadow-lg'
-                        : 'bg-slate-50 border border-slate-200 hover:shadow-md hover:border-blue-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex-1">
-                        <h3 className={`text-base font-semibold ${
-                          isSelected ? 'text-blue-600' : 'text-slate-700'
-                        }`}>
-                          {addon.name}
-                        </h3>
+                  <label key={id} className={`aq-reg__seg-opt${on ? ' is-on' : ''}`}>
+                    <input
+                      type="radio"
+                      name="aq-reg-region"
+                      value={id}
+                      checked={on}
+                      onChange={() => changeRegion(id)}
+                      className="aq-reg__seg-input"
+                    />
+                    {s.label} ({s.currency})
+                  </label>
+                );
+              })}
+            </div>
+            <p id="aq-reg-region-hint" className="aq-reg__hint">
+              Choose one registration category below; picking another replaces it. Changing the fee schedule clears your
+              selection.
+            </p>
+          </div>
+
+          {/* Main categories: one choice across all of them */}
+          {schedule.categories.map((category, ci) => {
+            const headingId = `aq-reg-cat-${category.id}`;
+            const base = category.items.find((i) => !i.ieee);
+            const baseFee = base ? formatFee(base.amount, currency) : '';
+            return (
+              <section key={category.id} className="aq-reg__group" aria-labelledby={headingId}>
+                <div className="aq-reg__group-head">
+                  <span className="aq-label aq-reg__group-num" aria-hidden="true">
+                    {String(ci + 1).padStart(2, '0')}
+                  </span>
+                  <h2 id={headingId} className="aq-reg__group-title">
+                    {category.label}
+                  </h2>
+                  <span className="aq-label aq-reg__group-unit">Fee ({currency})</span>
+                </div>
+
+                <div className="aq-reg__opts" role="radiogroup" aria-labelledby={headingId}>
+                  {category.items.map((item, ii) => {
+                    const checked = mainId === item.id;
+                    const pct = ieeeDiscount(category, item);
+                    return (
+                      <div key={item.id} className="aq-reg__row">
+                        <label className={`aq-reg__opt${checked ? ' is-checked' : ''}`}>
+                          <input
+                            ref={ci === 0 && ii === 0 ? firstOptionRef : undefined}
+                            type="radio"
+                            name={`aq-reg-${category.id}`}
+                            value={item.id}
+                            checked={checked}
+                            onChange={() => selectMain(item.id)}
+                            className="aq-reg__input"
+                          />
+                          <span className="aq-reg__opt-name">{item.name}</span>
+                          <span className="aq-reg__opt-fee">{formatFee(item.amount, currency)}</span>
+                          <span className="aq-reg__opt-meta">
+                            {item.ieee ? (
+                              <>
+                                <span className="aq-reg__tier">IEEE rate</span>
+                                {pct > 0 && (
+                                  <span className="aq-reg__save" title={`Compared with the non-IEEE fee of ${baseFee}`}>
+                                    Save {pct}%
+                                    <span className="aq-sr-only">, compared with the non-IEEE fee of {baseFee}</span>
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <span className="aq-reg__tier">Standard fee</span>
+                            )}
+                          </span>
+                        </label>
                       </div>
-                      <p className={`text-xl font-bold tabular-nums flex-shrink-0 ${
-                        isSelected ? 'text-blue-600' : 'text-slate-600'
-                      }`}>
-                        {addon.price}
-                      </p>
-                    </div>
-                    {isSelected && (
-                      <div className="mt-4 flex items-center gap-2 text-blue-600 font-semibold text-sm">
-                        <Check size={18} />
-                        Selected
-                      </div>
-                    )}
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+
+          {/* Add-ons: independent */}
+          <section className="aq-reg__group" aria-labelledby="aq-reg-addons">
+            <div className="aq-reg__group-head">
+              <span className="aq-label aq-reg__group-num" aria-hidden="true">
+                {String(schedule.categories.length + 1).padStart(2, '0')}
+              </span>
+              <h2 id="aq-reg-addons" className="aq-reg__group-title">
+                Add-ons
+              </h2>
+              <span className="aq-label aq-reg__group-unit">Fee ({currency})</span>
+            </div>
+            <div className="aq-reg__opts" role="group" aria-labelledby="aq-reg-addons">
+              {schedule.addOns.map((addOn) => {
+                const checked = addOnIds.includes(addOn.id);
+                return (
+                  <div key={addOn.id} className="aq-reg__row">
+                    <label className={`aq-reg__opt${checked ? ' is-checked' : ''}`}>
+                      <input
+                        type="checkbox"
+                        name="aq-reg-addon"
+                        value={addOn.id}
+                        checked={checked}
+                        onChange={() => toggleAddOn(addOn.id)}
+                        className="aq-reg__input"
+                      />
+                      <span className="aq-reg__opt-name">{addOn.name}</span>
+                      <span className="aq-reg__opt-fee">{formatFee(addOn.amount, currency)}</span>
+                      <span className="aq-reg__opt-meta">
+                        <span className="aq-reg__tier">Optional</span>
+                      </span>
+                    </label>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* Info Box */}
-        <div className="mt-12 bg-blue-50 border border-blue-200 rounded-2xl p-6">
-          <div className="flex gap-4">
-            <Check className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                Prices include access to all technical sessions, workshops, and conference materials. Payment plans available for eligible participants.
-              </p>
-            </div>
+        {/* Selection summary */}
+        <aside className="aq-reg__summary" aria-labelledby="aq-reg-summary-title">
+          <div className="aq-reg__summary-head">
+            <h2 id="aq-reg-summary-title" className="aq-label aq-reg__summary-title">
+              Your registration
+            </h2>
+            <span className="aq-reg__summary-region">
+              {schedule.label} · {currency}
+            </span>
           </div>
-        </div>
 
-        {/* CTA */}
-        <div className="mt-16 text-center">
-          {getMainCategory() && (
-            <div className="mb-8 bg-blue-50 border-2 border-blue-200 rounded-2xl p-8 max-w-2xl mx-auto">
-              <p className="text-sm font-semibold text-slate-600 mb-4 uppercase tracking-wide">Your Selection</p>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-blue-100">
-                  <span className="text-base font-semibold text-slate-900">{getMainCategory().name}</span>
-                  <span className="text-xl font-bold text-blue-600">{getMainCategory().price}</span>
-                </div>
-                {getAddOns().length > 0 && (
-                  <>
-                    {getAddOns().map((addon, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-slate-700">
-                        <span className="text-sm">+ {addon.name}</span>
-                        <span className="text-sm font-semibold text-slate-900">{addon.price}</span>
-                      </div>
-                    ))}
-                  </>
-                )}
-                <div className="flex items-center justify-between pt-3 border-t border-blue-200">
-                  <span className="text-base font-bold text-slate-900">Total Amount</span>
-                  <span className="text-2xl font-bold text-blue-600">{calculateTotal()}</span>
-                </div>
-              </div>
-            </div>
+          {mainItem ? (
+            <ul className="aq-reg__lines">
+              <li className="aq-reg__line">
+                <span className="aq-reg__line-name">
+                  <span className="aq-reg__line-cat">{mainItem.category.label}</span>
+                  {mainItem.name}
+                </span>
+                <span className="aq-reg__line-fee">{mainItem.price}</span>
+              </li>
+              {addOnItems.map((a) => (
+                <li key={a.id} className="aq-reg__line aq-reg__line--addon">
+                  <span className="aq-reg__line-name">+ {a.name}</span>
+                  <span className="aq-reg__line-fee">{a.price}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="aq-reg__empty">
+              No category selected yet.
+              {addOnItems.length > 0 && ` ${addOnItems.length} add-on${addOnItems.length > 1 ? 's' : ''} selected.`}
+            </p>
           )}
 
-          <button
-            onClick={handleProceedToPayment}
-            className="inline-flex items-center gap-3 bg-white/30 text-black font-bold text-base px-12 py-4 rounded-full cursor-pointer transition-all duration-200 border border-black backdrop-blur-sm"
-            style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.10)' }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 10px 36px rgba(0,0,0,0.15)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 24px rgba(0,0,0,0.10)'; }}
-          >
-            <CreditCard size={18} />
-            Proceed to Payment
+          <p className="aq-reg__total" aria-live="polite" aria-atomic="true">
+            <span className="aq-reg__total-label">Total</span>
+            <span className="aq-reg__total-value">{total}</span>
+          </p>
+
+          {mainSaving > 0 && (
+            <p className="aq-reg__saving">
+              Includes an IEEE saving of {formatFee(mainSaving, currency)} against the standard fee. Have your IEEE
+              membership number ready.
+            </p>
+          )}
+
+          <button type="button" className="aq-reg__cta" onClick={proceedToPayment}>
+            Proceed to payment
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
-          <p className="text-xs text-slate-500 mt-8">Secure payment powered by your preferred gateway</p>
-        </div>
+
+          {(mainItem || addOnItems.length > 0) && (
+            <button type="button" className="aq-reg__clear" onClick={clearSelection}>
+              Clear selection
+            </button>
+          )}
+
+          <p className="aq-reg__fine">You enter your details and pay on the next page.</p>
+        </aside>
+
+        {/* Policy notes */}
+        <section className="aq-reg__policy" aria-labelledby="aq-reg-policy-title">
+          <h2 id="aq-reg-policy-title" className="aq-reg__policy-title">
+            Before you register
+          </h2>
+          <ul className="aq-reg__notes">
+            {POLICY_NOTES.map(({ id, Icon, title, text }) => (
+              <li key={id} className="aq-reg__note">
+                <Icon className="aq-reg__note-icon" size={20} aria-hidden="true" />
+                <div>
+                  <h3 className="aq-reg__note-title">{title}</h3>
+                  <p className="aq-reg__note-text">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="aq-reg__contact">
+            Questions about registration? Write to{' '}
+            <a href={`mailto:${CONFERENCE.contact.email}`}>{CONFERENCE.contact.email}</a>.
+          </p>
+        </section>
       </div>
     </div>
   );

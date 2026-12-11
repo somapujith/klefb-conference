@@ -1,153 +1,289 @@
-import { Brain, Cpu, Zap, ShieldCheck, Database, Network, BookOpen, Cloud, Globe, Fingerprint, Leaf } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { CONFERENCE } from '../data/conference';
+import { TRACKS } from '../data/tracks';
+import { scopusLink } from '../utils/scopus';
+import './Themes.css';
+
+// The three fields of the theme. Colours match the circles on the theme map.
+const FIELDS = {
+  ai: { name: 'Artificial Intelligence', short: 'AI' },
+  quantum: { name: 'Quantum Computing', short: 'Quantum' },
+  security: { name: 'Security', short: 'Security' },
+};
+
+// Where each track sits on the theme map (viewBox 0 0 440 456), and which fields it draws on.
+const PLACEMENT = {
+  ai: { x: 110, y: 151, fields: ['ai'], where: 'inside Artificial Intelligence only' },
+  quantum: { x: 330, y: 151, fields: ['quantum'], where: 'inside Quantum Computing only' },
+  security: { x: 220, y: 352, fields: ['security'], where: 'inside Security only' },
+  crypto: {
+    x: 296,
+    y: 260,
+    fields: ['quantum', 'security'],
+    where: 'where Quantum Computing and Security overlap',
+  },
+  'ai-security': {
+    x: 144,
+    y: 260,
+    fields: ['ai', 'security'],
+    where: 'where Artificial Intelligence and Security overlap',
+  },
+  systems: {
+    x: 220,
+    y: 215,
+    fields: ['ai', 'quantum', 'security'],
+    where: 'at the centre, where all three overlap',
+  },
+};
+
+const CIRCLE_R = 130;
+const CIRCLES = [
+  { id: 'ai', cx: 155, cy: 177, label: { x: 10, y: 26, anchor: 'start' } },
+  { id: 'quantum', cx: 285, cy: 177, label: { x: 430, y: 26, anchor: 'end' } },
+  { id: 'security', cx: 220, cy: 290, label: { x: 220, y: 446, anchor: 'middle' } },
+];
+
+const MAPPED_TRACKS = TRACKS.filter((track) => PLACEMENT[track.id]);
+
+const MAP_DESCRIPTION = [
+  'Diagram of three overlapping circles labelled Artificial Intelligence, Quantum Computing and Security.',
+  ...MAPPED_TRACKS.map(
+    (track) => `${track.code}, ${track.title}, sits ${PLACEMENT[track.id].where}.`,
+  ),
+].join(' ');
+
+function FieldTags({ trackId }) {
+  const fields = PLACEMENT[trackId]?.fields ?? [];
+  if (fields.length === 0) return null;
+  return (
+    <span className="aq-tracks-fields">
+      {fields.map((field, i) => (
+        <span key={field} className="aq-tracks-fields__item">
+          {i > 0 && <span className="aq-tracks-fields__sep">+</span>}
+          <span className={`aq-tracks-fields__name aq-tracks-fields__name--${field}`}>
+            {FIELDS[field].short}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function ThemeMap() {
+  return (
+    <section id="theme-map" className="aq-tracks-map" aria-labelledby="aq-tracks-map-title">
+      <div className="aq-container aq-tracks-map__inner">
+        <header className="aq-tracks-map__head">
+          <p className="aq-label aq-tracks-map__eyebrow">Theme map</p>
+          <h2 id="aq-tracks-map-title" className="aq-tracks-map__title">
+            Where each track sits
+          </h2>
+          <p className="aq-tracks-map__lede">
+            The theme joins three fields. T1 to T3 cover each field on its own; T4 to T6 sit where
+            the fields overlap.
+          </p>
+        </header>
+
+        <figure className="aq-tracks-map__figure">
+          <p id="aq-tracks-map-desc" className="aq-sr-only">
+            {MAP_DESCRIPTION}
+          </p>
+          <svg
+            className="aq-tracks-map__svg"
+            viewBox="0 0 440 456"
+            role="img"
+            aria-labelledby="aq-tracks-map-desc"
+          >
+            {CIRCLES.map((c) => (
+              <circle
+                key={c.id}
+                className={`aq-tracks-map__circle aq-tracks-map__circle--${c.id}`}
+                cx={c.cx}
+                cy={c.cy}
+                r={CIRCLE_R}
+              />
+            ))}
+            {CIRCLES.map((c) => (
+              <text
+                key={`${c.id}-label`}
+                className={`aq-tracks-map__label aq-tracks-map__label--${c.id}`}
+                x={c.label.x}
+                y={c.label.y}
+                textAnchor={c.label.anchor}
+              >
+                {FIELDS[c.id].name}
+              </text>
+            ))}
+            {/* Pointer shortcuts only: the legend beside the map carries the same links for keyboard and screen-reader users. */}
+            {MAPPED_TRACKS.map((track) => {
+              const { x, y } = PLACEMENT[track.id];
+              return (
+                <a
+                  key={track.id}
+                  href={`#${track.id}`}
+                  className="aq-tracks-map__code"
+                  tabIndex={-1}
+                >
+                  <rect
+                    className="aq-tracks-map__pill"
+                    x={x - 24}
+                    y={y - 15}
+                    width="48"
+                    height="30"
+                    rx="6"
+                  />
+                  <text className="aq-tracks-map__code-text" x={x} y={y} dy="0.35em" textAnchor="middle">
+                    {track.code}
+                  </text>
+                </a>
+              );
+            })}
+          </svg>
+        </figure>
+
+        <ol className="aq-tracks-legend" aria-label="Tracks">
+          {TRACKS.map((track) => (
+            <li key={track.id} className="aq-tracks-legend__item">
+              <a href={`#${track.id}`} className="aq-tracks-legend__link">
+                <span className="aq-tracks-code">{track.code}</span>
+                <span className="aq-tracks-legend__title">{track.title}</span>
+                <FieldTags trackId={track.id} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function TrackChairs({ track }) {
+  const headingId = `${track.id}-chairs`;
+  const chairs = track.chairs ?? [];
+  return (
+    <div className="aq-tracks-chairs">
+      <h3 id={headingId} className="aq-label aq-tracks-track__subhead">
+        Track chairs
+      </h3>
+      {chairs.length === 0 ? (
+        <p className="aq-tracks-chairs__tba">Track chairs to be announced</p>
+      ) : (
+        <ul className="aq-tracks-chairs__list" aria-labelledby={headingId}>
+          {chairs.map((chair) => {
+            const scopus = scopusLink(chair);
+            return (
+              <li key={chair.name} className="aq-tracks-chair">
+                <p className="aq-tracks-chair__name">{chair.name}</p>
+                {chair.affiliation && (
+                  <p className="aq-tracks-chair__affiliation">{chair.affiliation}</p>
+                )}
+                {chair.country && <p className="aq-tracks-chair__country">{chair.country}</p>}
+                <a
+                  href={scopus.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`aq-tracks-chair__scopus${scopus.verified ? '' : ' aq-tracks-chair__scopus--search'}`}
+                >
+                  {scopus.label}
+                  <span className="aq-sr-only"> for {chair.name} (opens in new tab)</span>
+                  <ArrowUpRight aria-hidden="true" focusable="false" size={14} strokeWidth={2} />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function TrackSection({ track }) {
+  const titleId = `${track.id}-title`;
+  const topicsId = `${track.id}-topics`;
+  return (
+    <section id={track.id} className="aq-tracks-track" aria-labelledby={titleId}>
+      <div className="aq-container aq-tracks-track__inner">
+        <div className="aq-tracks-track__intro">
+          <p className="aq-tracks-track__meta">
+            <span className="aq-tracks-code">{track.code}</span>
+            <FieldTags trackId={track.id} />
+          </p>
+          <h2 id={titleId} className="aq-tracks-track__title">
+            {track.title}
+          </h2>
+          <p className="aq-tracks-track__summary">{track.summary}</p>
+          <TrackChairs track={track} />
+        </div>
+
+        <div className="aq-tracks-track__topics">
+          <h3 id={topicsId} className="aq-label aq-tracks-track__subhead">
+            Topics
+          </h3>
+          <ul className="aq-tracks-topics" aria-labelledby={topicsId}>
+            {track.topics.map((topic) => (
+              <li key={topic} className="aq-tracks-topics__item">
+                {topic}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function Themes() {
-  const mainTracks = [
-    {
-      title: "Artificial Intelligence & Generative Models",
-      description: "Pushing the boundaries of deep learning, LLMs, and multimodal systems to revolutionize how machines learn and create.",
-      icon: <Brain className="w-8 h-8 text-blue-600" />
-    },
-    {
-      title: "Next-Gen Computer Architecture",
-      description: "Exploring high-performance computing, neuromorphic hardware, and hardware accelerators driving the next era of tech.",
-      icon: <Cpu className="w-8 h-8 text-orange-500" />
-    },
-    {
-      title: "Quantum Information Processing",
-      description: "Bridging quantum mechanics and computer theory to build scalable algorithms for cryptography and advanced science.",
-      icon: <Zap className="w-8 h-8 text-purple-600" />
-    },
-    {
-      title: "Cyber-Resilience & Zero Trust",
-      description: "Architecting secure frameworks to autonomously detect, respond to, and prevent threats in hyper-connected ecosystems.",
-      icon: <ShieldCheck className="w-8 h-8 text-red-500" />
-    },
-    {
-      title: "Data Science & Big Data Analytics",
-      description: "Harnessing the power of massive datasets through advanced statistical modeling and predictive analytics.",
-      icon: <Database className="w-8 h-8 text-emerald-500" />
-    },
-    {
-      title: "Edge AI & Distributed Intelligence",
-      description: "Bringing intelligence to the network edge, minimizing latency, and maximizing the potential of IoT applications.",
-      icon: <Network className="w-8 h-8 text-indigo-500" />
-    },
-    {
-      title: "Advanced Software Engineering",
-      description: "Pioneering methodologies in DevOps, DevSecOps, and AI-assisted automation for robust software architectures.",
-      icon: <BookOpen className="w-8 h-8 text-cyan-500" />
-    },
-    {
-      title: "Cloud-Native Infrastructure",
-      description: "Building the backbone of modern computing with scalable, containerized, and globally distributed systems.",
-      icon: <Cloud className="w-8 h-8 text-sky-500" />
-    }
-  ];
+  useDocumentTitle('Tracks');
 
-  const emergingTracks = [
-    {
-      title: "Social Good",
-      description: "Leveraging technology and data science to tackle global challenges and improve the quality of human life.",
-      icon: <Globe className="w-6 h-6 text-emerald-600" />
-    },
-    {
-      title: "Human-Centric",
-      description: "Designing intelligent systems that prioritize user experience, accessibility, and ethical human-computer interaction.",
-      icon: <Fingerprint className="w-6 h-6 text-violet-600" />
-    },
-    {
-      title: "Sustainability",
-      description: "Innovating green computing architectures and algorithms to drastically reduce the environmental footprint of IT.",
-      icon: <Leaf className="w-6 h-6 text-amber-500" />
-    }
-  ];
+  const email = CONFERENCE.contact.email;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 font-sans selection:bg-blue-100 selection:text-blue-900 pb-32">
-      
-      {/* Hero Section */}
-      <section className="pt-40 pb-20 md:pt-48 md:pb-24 px-4">
-        <div className="container mx-auto max-w-6xl flex flex-col md:flex-row items-center justify-between gap-12">
-          <div className="text-left max-w-2xl">
-            <div className="text-blue-600 font-bold tracking-widest text-[10px] uppercase mb-4">Research Horizons 2026</div>
-            <h1 className="heading-large text-6xl md:text-8xl font-bold text-slate-900 mb-6 tracking-tight leading-[0.9]">
-              Conference<br/>
-              <span className="text-blue-600">Themes</span>
-            </h1>
-          </div>
-          <div className="md:w-1/3 border-l-2 border-blue-100 pl-8">
-            <p className="text-slate-500 text-lg leading-relaxed">
-              Exploring the frontiers of Artificial Intelligence and advanced computing. A curated showcase of breakthrough innovation.
+    <div className="aq-tracks">
+      <PageHero
+        eyebrow="Tracks"
+        title="Six tracks, one theme"
+        lede={`${CONFERENCE.theme}. Each track is led by track chairs who are experts in its domain.`}
+      >
+        <a href="/call-for-papers" className="aq-tracks-btn aq-tracks-btn--primary">
+          Call for papers
+          <ArrowRight aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+        </a>
+        <a href="/committee" className="aq-tracks-btn aq-tracks-btn--secondary">
+          Committee
+        </a>
+      </PageHero>
+
+      <ThemeMap />
+
+      <div className="aq-tracks-list">
+        {TRACKS.map((track) => (
+          <TrackSection key={track.id} track={track} />
+        ))}
+      </div>
+
+      <section className="aq-tracks-closing" aria-label="Help choosing a track">
+        <div className="aq-container aq-tracks-closing__inner">
+          <div className="aq-tracks-closing__copy">
+            <p className="aq-tracks-closing__text">
+              <strong>Not sure which track fits?</strong> Write to{' '}
+              <a href={`mailto:${email}`} className="aq-tracks-closing__mail">
+                {email}
+              </a>
+              .
+            </p>
+            <p className="aq-tracks-closing__note">
+              Topics are indicative, not exhaustive. Work that spans tracks is welcome; choose the
+              closest fit when you submit.
             </p>
           </div>
+          <a href="/call-for-papers#format" className="aq-tracks-btn aq-tracks-btn--secondary">
+            Paper format and submission
+            <ArrowRight aria-hidden="true" focusable="false" size={16} strokeWidth={2} />
+          </a>
         </div>
       </section>
-
-      {/* Main Tracks Grid */}
-      <section className="px-4 pb-32">
-        <div className="container mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {mainTracks.map((track, idx) => (
-              <div 
-                key={idx} 
-                className="bg-white p-8 md:p-10 rounded-[2rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center group"
-              >
-                <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center mb-6 border border-slate-100 group-hover:scale-110 transition-transform duration-500">
-                  {track.icon}
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-4 leading-snug">
-                  {track.title}
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  {track.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Emerging Tracks Section */}
-      <section className="px-4 pb-32">
-        <div className="container mx-auto max-w-6xl text-center">
-          
-          <div className="flex flex-col items-center mb-16 text-center">
-            <div className="text-slate-400 font-bold tracking-widest text-[10px] uppercase mb-4">Look into the Future</div>
-            <h2 className="heading-large text-4xl md:text-5xl font-bold text-slate-900">
-              Emerging <span className="text-blue-600">Tracks</span>
-            </h2>
-            <div className="w-12 h-0.5 bg-blue-600 mt-6 rounded-full opacity-30"></div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {emergingTracks.map((track, idx) => (
-              <div 
-                key={idx} 
-                className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 text-left flex flex-col justify-between overflow-hidden relative group"
-              >
-                {/* Decorative background watermark */}
-                <div className="absolute -right-6 -bottom-6 opacity-[0.03] transform group-hover:scale-125 transition-transform duration-700 pointer-events-none">
-                  {track.icon}
-                </div>
-
-                <div>
-                  <div className="w-12 h-12 rounded-full bg-slate-50 flex items-center justify-center mb-6 border border-slate-100">
-                    {track.icon}
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-3">
-                    {track.title}
-                  </h3>
-                  <p className="text-sm text-slate-500 leading-relaxed relative z-10">
-                    {track.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
     </div>
   );
 }

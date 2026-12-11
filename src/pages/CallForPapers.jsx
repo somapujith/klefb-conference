@@ -1,223 +1,659 @@
-import { ExternalLink, FileText, Lightbulb, Database, Network, Settings, Cpu, Globe, Scale, Users, Info, Calendar, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CircleCheck,
+  ExternalLink,
+  Lock,
+  Mail,
+  ScanText,
+  ShieldCheck,
+} from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import {
+  CONFERENCE,
+  CONFERENCE_DATES,
+  CONFERENCE_SHORT,
+  IEEE_STATUS,
+  IMPORTANT_DATES,
+  REVIEW_PROCESS,
+  dateStatus,
+  formatDateRange,
+} from '../data/conference';
+import { TRACKS } from '../data/tracks';
+import './CallForPapers.css';
 
-export function CallForPapers() {
-  const tracks = [
-    {
-      id: 1,
-      icon: <Lightbulb className="w-6 h-6 text-blue-600" />,
-      title: "Sustainable Power, Energy Systems & Green Technologies",
-      description: "Focuses on renewable energy, smart grids, and environmentally friendly technological solutions."
-    },
-    {
-      id: 2,
-      icon: <Database className="w-6 h-6 text-blue-600" />,
-      title: "Artificial Intelligence, Data Science & Cybersecurity Governance",
-      description: "Explores AI algorithms, big data analytics, and the ethics and security of digital information."
-    },
-    {
-      id: 3,
-      icon: <Network className="w-6 h-6 text-blue-600" />,
-      title: "Smart Systems, Communication Technologies & Intelligent Infrastructure",
-      description: "Covers IoT, 5G/6G communications, and the development of intelligent urban environments."
-    },
-    {
-      id: 4,
-      icon: <Settings className="w-6 h-6 text-blue-600" />,
-      title: "Engineering, Digital Management & Human-Centred Technology",
-      description: "Addresses the intersection of industrial engineering, management, and user-focused design."
-    },
-    {
-      id: 5,
-      icon: <Cpu className="w-6 h-6 text-blue-600" />,
-      title: "VLSI, Robotics, Embedded Systems & Intelligent Signal Processing",
-      description: "Focuses on hardware architecture, autonomous systems, and advanced signal processing techniques."
-    },
-    {
-      id: 6,
-      icon: <Globe className="w-6 h-6 text-blue-600" />,
-      title: "Innovation, Entrepreneurship & Inclusive Digital Economies",
-      description: "Discusses the economic impact of technology, digital inclusion, and startup ecosystems."
-    },
-    {
-      id: 7,
-      icon: <Scale className="w-6 h-6 text-blue-600" />,
-      title: "Law, Ethics, Public Policy & Human-Centred Governance",
-      description: "Examines the legal and ethical frameworks required for responsible technological advancement."
-    },
-    {
-      id: 8,
-      icon: <Users className="w-6 h-6 text-blue-600" />,
-      title: "Education, Society & the Future of Human-AI Coexistence",
-      description: "Explores the impact of AI on learning, social structures, and the future of work."
-    }
+// TODO(organisers): set this to the submission portal URL once the portal is live.
+// Until then the page says when the portal opens and shows no link.
+const SUBMISSION_URL = null;
+
+const IEEE_TEMPLATES_URL = 'https://www.ieee.org/conferences/publishing/templates.html';
+
+const SECTIONS = [
+  { id: 'scope', label: 'Scope' },
+  { id: 'tracks', label: 'Tracks' },
+  { id: 'format', label: 'Paper format' },
+  { id: 'review', label: 'Review process' },
+  { id: 'dates', label: 'Important dates' },
+  { id: 'policies', label: 'Policies' },
+  { id: 'submit', label: 'How to submit' },
+];
+const SECTION_IDS = SECTIONS.map((s) => s.id);
+
+const dateById = (id) => IMPORTANT_DATES.find((d) => d.id === id);
+const CFP_OPENS = dateById('cfp');
+const SUBMISSION_DEADLINE = dateById('submission');
+const CAMERA_READY = dateById('camera-ready');
+
+const STATUS_TEXT = { past: 'Passed', current: 'Now', upcoming: 'Upcoming', next: 'Next' };
+
+// Review pipeline: number each step within its kind (Tier 1, 2, 3) and group consecutive kinds.
+const GATE_ICONS = { plagiarism: ScanText, ai: ShieldCheck };
+const GROUP_LABELS = { check: 'Screening', tier: 'Peer review' };
+const PIPELINE = REVIEW_PROCESS.steps.map((step, i, all) => ({
+  ...step,
+  number: all.slice(0, i + 1).filter((s) => s.kind === step.kind).length,
+}));
+const PIPELINE_GROUPS = PIPELINE.reduce((groups, step) => {
+  const last = groups[groups.length - 1];
+  if (last && last.kind === step.kind) last.span += 1;
+  else groups.push({ kind: step.kind, span: 1 });
+  return groups;
+}, []);
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** Smooth-scroll to an in-page section, move focus to it and keep the URL hash in sync. */
+function goToSection(event, id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  target.focus({ preventScroll: true });
+  window.history.replaceState(window.history.state, '', `#${id}`);
+}
+
+/** Id of the section crossing a band near the top of the viewport. */
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    const visible = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        const first = ids.find((id) => visible.has(id));
+        if (first) setActive(first);
+      },
+      { rootMargin: '-25% 0px -65% 0px' },
+    );
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [ids]);
+
+  return active;
+}
+
+function ContentsRail({ activeId }) {
+  const listRef = useRef(null);
+
+  // On small screens the list is a horizontal chip row: keep the active chip in view.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || list.scrollWidth <= list.clientWidth) return;
+    const link = list.querySelector('[aria-current="true"]');
+    if (!link) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({
+      left: link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2,
+      behavior: reduce ? 'auto' : 'smooth',
+    });
+  }, [activeId]);
+
+  return (
+    <aside className="aq-cfp-toc">
+      <nav aria-label="On this page">
+        <p className="aq-label aq-cfp-toc__title">On this page</p>
+        <ul className="aq-cfp-toc__list" ref={listRef}>
+          {SECTIONS.map((s, i) => (
+            <li key={s.id}>
+              <a
+                className="aq-cfp-toc__link"
+                href={`#${s.id}`}
+                aria-current={activeId === s.id ? 'true' : undefined}
+                onClick={(e) => goToSection(e, s.id)}
+              >
+                <span className="aq-cfp-toc__num" aria-hidden="true">
+                  {pad2(i + 1)}
+                </span>
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <dl className="aq-cfp-toc__meta">
+        <div>
+          <dt className="aq-label">Paper deadline</dt>
+          <dd>
+            <time dateTime={SUBMISSION_DEADLINE.date}>{formatDateRange(SUBMISSION_DEADLINE)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt className="aq-label">Conference</dt>
+          <dd>
+            <time dateTime={CONFERENCE_DATES.date}>{formatDateRange(CONFERENCE_DATES)}</time>
+          </dd>
+        </div>
+      </dl>
+    </aside>
+  );
+}
+
+function Section({ id, title, lede, titleClassName, children }) {
+  const index = SECTION_IDS.indexOf(id);
+  return (
+    <section id={id} className="aq-cfp-sec" aria-labelledby={`${id}-title`} tabIndex={-1}>
+      <header className="aq-cfp-sec__head">
+        <p className="aq-label aq-cfp-sec__eyebrow">
+          <span className="aq-cfp-sec__num">{pad2(index + 1)}</span>
+          {SECTIONS[index].label}
+        </p>
+        <h2 id={`${id}-title`} className={`aq-cfp-sec__title ${titleClassName ?? ''}`.trim()}>
+          {title}
+        </h2>
+        {lede && <p className="aq-cfp-sec__lede">{lede}</p>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function ScopeSection() {
+  const facts = [
+    { label: 'Edition', value: `${CONFERENCE.edition} edition` },
+    { label: 'Format', value: `${CONFERENCE.mode}, ${CONFERENCE.venue.city}` },
+    { label: 'Dates', value: formatDateRange(CONFERENCE_DATES), mono: true },
+    { label: 'Tracks', value: `${TRACKS.length} tracks` },
+    { label: 'Review', value: `${REVIEW_PROCESS.model}, ≥ ${REVIEW_PROCESS.minReviewers} reviewers` },
   ];
 
   return (
-    <div className="min-h-screen bg-amber-50 font-sans selection:bg-blue-100 selection:text-blue-900">
-      
-      {/* Hero Section */}
-      <section className="relative pt-40 pb-32 md:pt-56 md:pb-48 px-4 bg-gradient-to-b from-slate-50/80 to-white overflow-hidden">
-        <div className="container mx-auto max-w-5xl text-center relative z-10">
-          
-          {/* Soft Badge */}
-          <div className="inline-block mb-10">
-            <span className="inline-flex items-center gap-2 bg-white text-slate-700 px-6 py-2.5 rounded-full border border-slate-200 uppercase tracking-widest text-[11px] font-bold shadow-sm">
-              AIQSEC 2027
-            </span>
+    <Section id="scope" title={CONFERENCE.theme} titleClassName="aq-cfp-sec__title--statement">
+      <div className="aq-cfp-prose">
+        <p>
+          {CONFERENCE_SHORT} is the {CONFERENCE.edition} edition of the {CONFERENCE.name}. It is held in
+          person at {CONFERENCE.venue.name}, {CONFERENCE.venue.city}, on {formatDateRange(CONFERENCE_DATES)}.
+        </p>
+        <p>
+          We invite original research from academics, doctoral and postgraduate students, and industry and
+          government practitioners working on artificial intelligence, quantum computing and security, and
+          especially on the problems where these fields meet: making AI systems robust and accountable,
+          preparing cryptography for quantum computers, and using intelligent systems to defend critical
+          infrastructure.
+        </p>
+      </div>
+      <dl className="aq-cfp-facts">
+        {facts.map((f) => (
+          <div key={f.label} className="aq-cfp-facts__item">
+            <dt className="aq-label">{f.label}</dt>
+            <dd className={f.mono ? 'aq-cfp-mono' : undefined}>{f.value}</dd>
           </div>
-          
-          {/* Main Title */}
-          <h1 className="heading-large text-6xl md:text-[5.5rem] font-bold text-slate-900 mb-12 tracking-tight leading-tight">
-            Call for Papers
-          </h1>
-          
-          {/* Buttons with world-class spacing */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mt-16">
-            <a 
-              href="#"
-              className="group flex items-center gap-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-slate-300 px-10 py-4 rounded-full font-bold text-sm transition-all duration-300 w-full sm:w-auto justify-center shadow-sm hover:shadow-md hover:-translate-y-0.5"
-            >
-              Paper Submission Link 
-              <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
-            </a>
-            <a 
-              href="#"
-              className="group flex items-center gap-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 hover:border-slate-300 px-10 py-4 rounded-full font-bold text-sm transition-all duration-300 w-full sm:w-auto justify-center shadow-sm hover:shadow-md hover:-translate-y-0.5"
-            >
-              Call for Paper Brochure 
-              <FileText className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
-            </a>
-          </div>
-        </div>
-      </section>
+        ))}
+      </dl>
+    </Section>
+  );
+}
 
-      {/* Conference Scope - Centered, airy, and beautiful */}
-      <section className="py-24 md:py-40 px-4 bg-white relative">
-        <div className="container mx-auto max-w-4xl text-center">
-          <h2 className="heading-large text-4xl md:text-5xl font-bold text-slate-900 mb-12">
-            Conference Scope
-          </h2>
-          <div className="w-24 h-1 bg-gradient-to-r from-blue-600 to-blue-400 mx-auto rounded-full mb-16 opacity-20"></div>
-          
-          <p className="subheading-large text-slate-600 leading-[2] font-normal text-xl md:text-2xl">
-            AIQSEC 2027 d focuses on industrial and upcoming frontier technologies, applications of electronics, controls, communications, instrumentation and computational intelligence. The objectives of the conference are to provide high quality research and professional interactions for the advancement of science, technology, and fellowship. Papers with new research results are encouraged for submission.
-          </p>
-        </div>
-      </section>
-
-      {/* Technical Topics - Soft Shadows and generous padding */}
-      <section className="py-32 md:py-48 px-4 bg-slate-50/50 -mt-[30px]">
-        <div className="container mx-auto max-w-7xl">
-          
-          <div className="text-center mb-24 max-w-2xl mx-auto">
-            <span className="text-blue-600 font-bold uppercase tracking-widest text-xs mb-4 block">
-              Research Tracks
-            </span>
-            <h2 className="heading-large text-4xl md:text-5xl font-bold text-slate-900 mb-8">
-              Technical Topics
-            </h2>
-            <p className="body-large text-slate-500 text-lg leading-relaxed">
-              Explore our comprehensive range of specialized research tracks designed to foster innovation across multiple disciplines.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
-            {tracks.map((track) => (
-              <div
-                key={track.id}
-                className="group bg-white p-10 md:p-12 rounded-[2.5rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.03)] flex flex-col h-full"
-              >
-                <div className="w-16 h-16 flex items-center justify-center bg-blue-50 text-blue-600 rounded-2xl mb-10 shadow-sm">
-                  {track.icon}
-                </div>
-                
-                <div className="label text-slate-400 mb-4 tracking-widest text-[10px] font-bold uppercase">
-                  Track {String(track.id).padStart(2, '0')}
-                </div>
-                
-                <h3 className="text-xl font-bold text-slate-900 mb-6 leading-snug">
+function TracksSection() {
+  return (
+    <Section
+      id="tracks"
+      title="Tracks aligned with the conference theme"
+      lede={`Every paper is submitted to one of ${TRACKS.length} tracks, each covering one part of the theme. Pick the track closest to your main contribution.`}
+    >
+      <ul className="aq-cfp-tracks">
+        {TRACKS.map((track) => {
+          const shown = track.topics.slice(0, 3);
+          const more = track.topics.length - shown.length;
+          return (
+            <li key={track.id} className="aq-cfp-track">
+              <div className="aq-cfp-track__top">
+                <span className="aq-cfp-track__code">{track.code}</span>
+                <ArrowUpRight className="aq-cfp-track__arrow" size={18} aria-hidden="true" />
+              </div>
+              <h3 className="aq-cfp-track__title">
+                <a className="aq-cfp-track__link" href={`/tracks#${track.id}`}>
                   {track.title}
-                </h3>
-                
-                <p className="body-small text-slate-500 leading-[1.8] mt-auto">
-                  {track.description}
-                </p>
-              </div>
-            ))}
+                </a>
+              </h3>
+              <p className="aq-cfp-track__summary">{track.summary}</p>
+              <ul className="aq-cfp-track__topics" aria-label={`Example topics for ${track.code}`}>
+                {shown.map((topic) => (
+                  <li key={topic}>{topic}</li>
+                ))}
+              </ul>
+              {more > 0 && <p className="aq-cfp-track__more">+{more} more topics</p>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="aq-cfp-note">
+        Each track is led by domain-expert track chairs — see the{' '}
+        <a className="aq-cfp-a" href="/tracks">
+          Tracks page
+        </a>
+        .
+      </p>
+    </Section>
+  );
+}
+
+function FormatSection() {
+  const specs = [
+    { value: '6', label: 'pages maximum, including references' },
+    { value: '+2', label: 'extra pages allowed, for a fee' },
+    { value: 'PDF', label: 'file format' },
+    { value: 'English', label: 'language' },
+  ];
+
+  return (
+    <Section
+      id="format"
+      title="Preparing your manuscript"
+      lede="Papers that do not follow these rules are desk-rejected at Tier 1, before peer review."
+    >
+      <dl className="aq-cfp-specs">
+        {specs.map((s) => (
+          <div key={s.label} className="aq-cfp-specs__item">
+            <dt className="aq-label">{s.label}</dt>
+            <dd>{s.value}</dd>
           </div>
+        ))}
+      </dl>
+
+      <div className="aq-cfp-guide">
+        <div>
+          <h3 className="aq-cfp-guide__title">Template and length</h3>
+          <ul className="aq-cfp-list">
+            <li>
+              Use the IEEE conference template: two columns, US Letter or A4.{' '}
+              <a className="aq-cfp-a aq-cfp-ext" href={IEEE_TEMPLATES_URL} target="_blank" rel="noopener noreferrer">
+                IEEE conference templates
+                <ExternalLink size={13} aria-hidden="true" />
+                <span className="aq-sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+            <li>At most 6 pages, including references. Up to 2 extra pages are allowed for an additional fee.</li>
+            <li>Write in English and submit a single PDF file.</li>
+          </ul>
         </div>
-      </section>
 
-      {/* Important Dates & Contribution CTA */}
-      <section className="px-4 pb-20">
-        <div className="container mx-auto max-w-5xl">
-          <div className="bg-slate-900 rounded-[2.5rem] p-10 md:p-16 shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-16">
+        <div>
+          <h3 className="aq-cfp-guide__title">Anonymising for double-blind review</h3>
+          <ul className="aq-cfp-list">
+            <li>Remove all author names and affiliations, from the paper and from the PDF’s document properties.</li>
+            <li>Leave out acknowledgments, funding notes and links that would identify you.</li>
+            <li>
+              Cite your own earlier work in the third person (“Rao et al. [4] showed…”), never as “our previous
+              work”.
+            </li>
+          </ul>
+        </div>
 
-            {/* Background Glow */}
-            <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600 rounded-full blur-[100px] opacity-20 translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
+        <div>
+          <h3 className="aq-cfp-guide__title">Camera-ready and AI disclosure</h3>
+          <ul className="aq-cfp-list">
+            <li>After acceptance, restore author details and address the reviewers’ comments.</li>
+            <li>The camera-ready PDF must pass IEEE PDF eXpress before it can go into the proceedings.</li>
+            <li>
+              As IEEE policy requires, disclose any AI-generated content (text, figures, images or code) in the
+              acknowledgments, naming the tool and the sections where it was used.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </Section>
+  );
+}
 
-            {/* Left Content */}
-            <div className="w-full md:w-1/2 relative z-10 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 bg-transparent text-white px-4 py-1.5 rounded-full border border-white/50 uppercase tracking-widest text-[10px] font-bold mb-6">
-                <Calendar className="w-3 h-3" />
-                Call for Papers Open
+function ReviewPipeline() {
+  const { minReviewers } = REVIEW_PROCESS;
+  return (
+    <div className="aq-cfp-pipeline">
+      <div className="aq-cfp-pipeline__groups" aria-hidden="true">
+        {PIPELINE_GROUPS.map((g, i) => (
+          <span
+            key={`${g.kind}-${i}`}
+            className={`aq-label aq-cfp-pipeline__group aq-cfp-pipeline__group--${g.kind}`}
+            style={{ gridColumn: `span ${g.span}` }}
+          >
+            {GROUP_LABELS[g.kind]}
+          </span>
+        ))}
+      </div>
+      <ol className="aq-cfp-pipeline__list" role="list">
+        {PIPELINE.map((step, i) => {
+          const Icon = GATE_ICONS[step.id] ?? ShieldCheck;
+          return (
+            <li key={step.id} className={`aq-cfp-step aq-cfp-step--${step.kind}`}>
+              <div className="aq-cfp-step__marker">
+                {step.kind === 'check' ? (
+                  <span className="aq-cfp-step__node aq-cfp-step__node--gate">
+                    <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                ) : (
+                  <span className="aq-cfp-step__node aq-cfp-step__node--tier" aria-hidden="true">
+                    {step.number}
+                  </span>
+                )}
+                {i < PIPELINE.length - 1 && <span className="aq-cfp-step__rail" aria-hidden="true" />}
               </div>
+              <div className="aq-cfp-step__body">
+                <p className="aq-label aq-cfp-step__label">{step.label}</p>
+                <h3 className="aq-cfp-step__title">{step.title}</h3>
+                <p className="aq-cfp-step__detail">{step.detail}</p>
+                {step.id === 'tier-2' && (
+                  <p className="aq-cfp-step__reviewers">
+                    <span className="aq-cfp-step__dots" aria-hidden="true">
+                      {Array.from({ length: minReviewers }, (_, k) => (
+                        <span key={k} />
+                      ))}
+                    </span>
+                    <span>
+                      <span aria-hidden="true">≥</span>
+                      <span className="aq-sr-only">At least</span> {minReviewers} reviewers · <span style={{ whiteSpace: 'nowrap' }}>double-blind</span>
+                    </span>
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
-              <h2 className="heading-large text-4xl md:text-6xl font-bold text-white mb-6 tracking-tight leading-[1.1]">
-                Contribute<br/>
-                <span className="text-blue-400">Your Vision</span>
-              </h2>
+function ReviewSection() {
+  const { similarityTool, similarityLimits, model, minReviewers, cameraReadyNote } = REVIEW_PROCESS;
+  const facts = [
+    { label: 'Similarity check', value: similarityTool },
+    {
+      label: 'Similarity limits',
+      value: `${similarityLimits.overall} overall · ${similarityLimits.singleSource} single source`,
+      mono: true,
+    },
+    { label: 'Review model', value: `${model} · ≥ ${minReviewers} reviewers per paper` },
+  ];
 
-              <p className="text-slate-400 mb-10 leading-relaxed text-lg">
-                Join the elite research consortium and showcase your exclusive breakthroughs to the world.
-              </p>
+  return (
+    <Section
+      id="review"
+      title="How every paper is reviewed"
+      lede="Every submission is screened for plagiarism and AI-generated content before any reviewer sees it, then passes three tiers of human review."
+    >
+      <ReviewPipeline />
+      <dl className="aq-cfp-facts aq-cfp-facts--spaced">
+        {facts.map((f) => (
+          <div key={f.label} className="aq-cfp-facts__item">
+            <dt className="aq-label">{f.label}</dt>
+            <dd className={f.mono ? 'aq-cfp-mono' : undefined}>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="aq-cfp-note">
+        <strong>Camera-ready.</strong> {cameraReadyNote}
+      </p>
+    </Section>
+  );
+}
 
-              <button className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-4 rounded-full font-bold text-sm transition-all duration-300 w-full sm:w-auto flex items-center justify-center md:justify-start gap-3 shadow-[0_8px_25px_rgb(37,99,235,0.3)] hover:shadow-[0_12px_35px_rgb(37,99,235,0.4)] hover:-translate-y-0.5">
-                Submit Your Paper
-                <ArrowRight className="w-4 h-4" />
+function DatesSection({ now }) {
+  const nextId = IMPORTANT_DATES.find((d) => dateStatus(d, now) === 'upcoming')?.id;
+
+  return (
+    <Section id="dates" title="Deadlines and milestones">
+      <table className="aq-cfp-table">
+        <caption className="aq-sr-only">Important dates for {CONFERENCE_SHORT}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Milestone</th>
+            <th scope="col" className="aq-cfp-table__date-col">
+              Date
+            </th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {IMPORTANT_DATES.map((item) => {
+            const state = item.id === nextId ? 'next' : dateStatus(item, now);
+            return (
+              <tr key={item.id} className={`is-${state}`}>
+                <th scope="row">
+                  <span className="aq-cfp-table__milestone">{item.label}</span>
+                  <span className="aq-cfp-table__date-inline">{formatDateRange(item)}</span>
+                  <span className="aq-cfp-table__detail">{item.detail}</span>
+                </th>
+                <td className="aq-cfp-table__date">
+                  <time dateTime={item.date}>{formatDateRange(item)}</time>
+                </td>
+                <td>
+                  <span className={`aq-cfp-chip aq-cfp-chip--${state}`}>{STATUS_TEXT[state]}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="aq-cfp-meta">
+        <span>All deadlines are 23:59 IST.</span>
+        <a className="aq-cfp-a" href="/important-dates">
+          Full timeline
+        </a>
+      </p>
+    </Section>
+  );
+}
+
+function PoliciesSection() {
+  const { overall, singleSource } = REVIEW_PROCESS.similarityLimits;
+  const policies = [
+    {
+      lead: 'In-person presentation.',
+      text: `${CONFERENCE.modeNote} Remote and pre-recorded presentations are not offered.`,
+    },
+    { lead: 'No-show policy.', text: IEEE_STATUS.noShow },
+    { lead: 'IEEE Xplore.', text: IEEE_STATUS.xplore },
+    {
+      lead: 'Originality.',
+      text: `Submissions must be original and unpublished, and must not be under review at another conference or journal while they are under review at ${CONFERENCE.acronym}.`,
+    },
+    {
+      lead: 'Registration.',
+      text: (
+        <>
+          At least one author of each accepted paper must register by the camera-ready deadline (
+          {formatDateRange(CAMERA_READY)}).{' '}
+          <a className="aq-cfp-a" href="/registration">
+            Registration details
+          </a>
+        </>
+      ),
+    },
+    { lead: 'Paper limit.', text: 'An author may submit at most two papers.' },
+    {
+      lead: 'Plagiarism and AI use.',
+      text: `Papers above the similarity limits (${overall} overall, ${singleSource} from a single source) or with undisclosed AI-generated content are rejected, whether this is found at submission or at camera-ready.`,
+    },
+  ];
+
+  return (
+    <Section id="policies" title="Conditions of submission" lede="By submitting a paper, its authors agree to these conditions.">
+      <ul className="aq-cfp-policies">
+        {policies.map((p) => (
+          <li key={p.lead}>
+            <CircleCheck className="aq-cfp-policies__icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              <strong>{p.lead}</strong> {p.text}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function SubmitSection({ now }) {
+  const portalState = dateStatus(CFP_OPENS, now);
+  const portalLive = Boolean(SUBMISSION_URL) && portalState !== 'upcoming';
+  const { email } = CONFERENCE.contact;
+
+  let portalNote;
+  if (portalLive) {
+    portalNote = 'The submission portal is open.';
+  } else if (portalState === 'upcoming') {
+    portalNote = (
+      <>
+        The submission portal opens on{' '}
+        <time className="aq-cfp-mono" dateTime={CFP_OPENS.date}>
+          {formatDateRange(CFP_OPENS)}
+        </time>
+        .
+      </>
+    );
+  } else {
+    portalNote = 'The link to the submission portal will be published on this page.';
+  }
+
+  return (
+    <Section
+      id="submit"
+      title="Submit your paper"
+      lede="Papers are submitted online as anonymised PDFs. Read the paper format and policies above before you submit."
+    >
+      <div className="aq-cfp-submit">
+        <div className="aq-cfp-submit__grid">
+          <div className="aq-cfp-submit__main">
+            <p className={`aq-label aq-cfp-submit__status${portalLive ? ' is-open' : ''}`}>
+              {portalLive ? (
+                <CircleCheck size={15} aria-hidden="true" />
+              ) : (
+                <Lock size={15} aria-hidden="true" />
+              )}
+              {portalLive ? 'Portal open' : 'Portal not open yet'}
+            </p>
+            <p id="aq-cfp-portal-note" className="aq-cfp-submit__lead">
+              {portalNote}
+            </p>
+            <ol className="aq-cfp-submit__steps" role="list">
+              <li>
+                <span>
+                  Prepare your paper in the IEEE conference template, anonymised for double-blind review (see{' '}
+                  <a className="aq-cfp-a" href="#format" onClick={(e) => goToSection(e, 'format')}>
+                    Paper format
+                  </a>
+                  ).
+                </span>
+              </li>
+              <li>
+                <span>
+                  Choose the{' '}
+                  <a className="aq-cfp-a" href="#tracks" onClick={(e) => goToSection(e, 'tracks')}>
+                    track
+                  </a>{' '}
+                  that best fits your work.
+                </span>
+              </li>
+              <li>
+                <span>
+                  Upload a single PDF by{' '}
+                  <time className="aq-cfp-mono" dateTime={SUBMISSION_DEADLINE.date}>
+                    {formatDateRange(SUBMISSION_DEADLINE)}
+                  </time>
+                  , 23:59 IST.
+                </span>
+              </li>
+            </ol>
+            {portalLive ? (
+              <a className="aq-cfp-btn aq-cfp-btn--primary" href={SUBMISSION_URL} target="_blank" rel="noopener noreferrer">
+                Submit a paper
+                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="aq-sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              <button type="button" className="aq-cfp-btn aq-cfp-btn--primary" disabled aria-describedby="aq-cfp-portal-note">
+                <Lock size={16} aria-hidden="true" />
+                Submit a paper
               </button>
-            </div>
-
-            {/* Right Dates Timeline */}
-            <div className="w-full md:w-1/2 relative z-10 flex flex-col gap-6">
-              <p className="text-slate-400 text-sm mb-4 text-center md:text-right uppercase tracking-widest font-bold text-[11px]">Important Dates for AIQSEC 2027</p>
-
-              {/* Date 1 */}
-              <div className="flex items-center justify-between border border-slate-700/50 bg-slate-800/40 backdrop-blur-md p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
-                <div className="text-left">
-                  <div className="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-1">Paper Submission</div>
-                  <div className="text-white font-medium">Deadline</div>
-                </div>
-                <div className="text-2xl font-bold text-white">APRIL 27</div>
-              </div>
-
-              {/* Date 2 */}
-              <div className="flex items-center justify-between border border-slate-700/50 bg-slate-800/40 backdrop-blur-md p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
-                <div className="text-left">
-                  <div className="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-1">Author Notification</div>
-                  <div className="text-white font-medium">Acceptance</div>
-                </div>
-                <div className="text-2xl font-bold text-white">MAY 22</div>
-              </div>
-
-              {/* Date 3 */}
-              <div className="flex items-center justify-between border border-slate-700/50 bg-slate-800/40 backdrop-blur-md p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
-                <div className="text-left">
-                  <div className="text-slate-400 text-[10px] uppercase tracking-widest font-bold mb-1">Conference</div>
-                  <div className="text-white font-medium">Event Dates</div>
-                </div>
-                <div className="text-2xl font-bold text-white">AUG 20-21</div>
-              </div>
-
-            </div>
-
+            )}
           </div>
+
+          <dl className="aq-cfp-submit__side">
+            <div>
+              <dt className="aq-label">Submission deadline</dt>
+              <dd className="aq-cfp-submit__date">
+                <time dateTime={SUBMISSION_DEADLINE.date}>{formatDateRange(SUBMISSION_DEADLINE)}</time>
+              </dd>
+              <dd className="aq-cfp-submit__small">23:59 IST</dd>
+            </div>
+            <div>
+              <dt className="aq-label">Questions?</dt>
+              <dd className="aq-cfp-submit__contact">
+                Write to{' '}
+                <a className="aq-cfp-a aq-cfp-submit__email" href={`mailto:${email}`}>
+                  <Mail size={15} aria-hidden="true" />
+                  {email}
+                </a>
+              </dd>
+            </div>
+          </dl>
         </div>
-      </section>
+      </div>
+    </Section>
+  );
+}
 
-      {/* Spacer to push footer down */}
-      <div className="h-[30px]"></div>
+export function CallForPapers() {
+  useDocumentTitle('Call for Papers');
+  const activeId = useActiveSection(SECTION_IDS);
+  const [now] = useState(() => new Date());
 
+  return (
+    <div className="aq-cfp">
+      <PageHero
+        eyebrow="Call for papers"
+        title={`Submit your research to ${CONFERENCE_SHORT}`}
+        lede="Original, unpublished work on artificial intelligence, quantum computing and security. Every paper is screened for plagiarism and AI-generated content, then passes a three-tier, double-blind review."
+      >
+        <a className="aq-cfp-btn aq-cfp-btn--primary" href="#submit" onClick={(e) => goToSection(e, 'submit')}>
+          How to submit
+          <ArrowRight className="aq-cfp-btn__arrow" size={16} aria-hidden="true" />
+        </a>
+        <a className="aq-cfp-btn aq-cfp-btn--secondary" href="/important-dates">
+          Important dates
+        </a>
+      </PageHero>
+
+      <div className="aq-container aq-cfp__layout">
+        <ContentsRail activeId={activeId} />
+        <div className="aq-cfp__main">
+          <ScopeSection />
+          <TracksSection />
+          <FormatSection />
+          <ReviewSection />
+          <DatesSection now={now} />
+          <PoliciesSection />
+          <SubmitSection now={now} />
+        </div>
+      </div>
     </div>
   );
 }

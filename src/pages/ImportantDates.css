@@ -1,0 +1,385 @@
+/*
+ * Important dates. Plain CSS against the --aq-* tokens in src/theme/tokens.css.
+ * src/index.css is a precompiled Tailwind build, so this page uses no Tailwind classes.
+ * BEM prefix: aq-dates.
+ */
+
+.aq-dates {
+  font-family: var(--aq-font);
+  color: var(--aq-ink);
+  background: var(--aq-bg);
+}
+
+/* ---- Countdown (in the hero) ----------------------------------------------------------- */
+.aq-dates-count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aq-s-3);
+  margin: 0;
+  padding: var(--aq-s-2) var(--aq-s-4) var(--aq-s-2) var(--aq-s-2);
+  border: 1px solid var(--aq-line-strong);
+  border-radius: var(--aq-r-sm);
+  background: var(--aq-surface);
+  color: var(--aq-ink-soft);
+  font-size: var(--aq-text-sm);
+  font-weight: 600;
+}
+
+.aq-dates-count__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  background: var(--aq-ink);
+  color: var(--aq-bg);
+  font-family: var(--aq-font-mono);
+  font-size: var(--aq-text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.aq-dates-count__text:only-child {
+  padding-left: var(--aq-s-2);
+}
+
+/* ---- Layout ---------------------------------------------------------------------------- */
+.aq-dates__layout {
+  display: grid;
+  gap: var(--aq-s-7);
+  padding-block: var(--aq-s-7) var(--aq-s-9);
+}
+
+@media (min-width: 1024px) {
+  .aq-dates__layout {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: var(--aq-s-8);
+    align-items: start;
+    padding-top: var(--aq-s-8);
+  }
+}
+
+.aq-dates__main {
+  min-width: 0;
+}
+
+.aq-dates__head {
+  margin-bottom: var(--aq-s-5);
+}
+
+.aq-dates__eyebrow {
+  margin: 0 0 var(--aq-s-2);
+  color: var(--aq-accent-ink);
+}
+
+.aq-dates__title {
+  margin: 0;
+  color: var(--aq-ink);
+  font-size: var(--aq-text-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+/* ---- Timeline -------------------------------------------------------------------------- */
+.aq-dates-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--aq-ink);
+}
+
+.aq-dates-item {
+  --aq-dates-pad: var(--aq-s-5);
+  position: relative;
+  display: grid;
+  grid-template-columns: 11.5rem 1.5rem minmax(0, 1fr) auto;
+  grid-template-areas: 'when node body chip';
+  column-gap: var(--aq-s-4);
+  padding-inline: var(--aq-s-3);
+  border-bottom: 1px solid var(--aq-line);
+}
+
+.aq-dates-item__when {
+  grid-area: when;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding-block: var(--aq-dates-pad);
+}
+
+.aq-dates-item__date {
+  color: var(--aq-ink);
+  font-family: var(--aq-font-mono);
+  font-size: var(--aq-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.aq-dates-item__weekday {
+  color: var(--aq-muted);
+  font-size: var(--aq-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Rail and node */
+.aq-dates-item__node {
+  grid-area: node;
+  position: relative;
+}
+
+.aq-dates-item__node::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: 50%;
+  width: 1px;
+  background: var(--aq-line-strong);
+  transform: translateX(-50%);
+}
+
+.aq-dates-item:first-child .aq-dates-item__node::before {
+  top: calc(var(--aq-dates-pad) + 0.5rem);
+}
+
+.aq-dates-item:last-child .aq-dates-item__node::before {
+  bottom: auto;
+  height: calc(var(--aq-dates-pad) + 0.5rem);
+}
+
+.aq-dates-item:only-child .aq-dates-item__node::before {
+  display: none;
+}
+
+.aq-dates-item__node::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--aq-dates-pad) + 0.15rem);
+  left: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--aq-line-strong);
+  border-radius: 50%;
+  background: var(--aq-surface);
+  transform: translateX(-50%);
+}
+
+.aq-dates-item__body {
+  grid-area: body;
+  min-width: 0;
+  padding-block: var(--aq-dates-pad);
+}
+
+.aq-dates-item__label {
+  margin: 0;
+  color: var(--aq-ink);
+  font-size: var(--aq-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.aq-dates-item__detail {
+  margin: 0.3rem 0 0;
+  color: var(--aq-muted);
+  font-size: var(--aq-text-sm);
+  line-height: 1.55;
+}
+
+.aq-dates-chip {
+  grid-area: chip;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: var(--aq-dates-pad);
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--aq-line-strong);
+  border-radius: var(--aq-r-pill);
+  background: var(--aq-surface);
+  color: var(--aq-ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aq-dates-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* States */
+.aq-dates-item.is-past .aq-dates-item__date,
+.aq-dates-item.is-past .aq-dates-item__label {
+  color: var(--aq-muted);
+}
+
+.aq-dates-item.is-past .aq-dates-item__node::after {
+  border-color: var(--aq-muted);
+  background: var(--aq-muted);
+}
+
+.aq-dates-item.is-current .aq-dates-item__node::after {
+  border-color: var(--aq-ok);
+  background: var(--aq-ok);
+  box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.16);
+}
+
+.aq-dates-item.is-next {
+  background: linear-gradient(90deg, var(--aq-accent-soft), rgba(239, 246, 255, 0) 85%);
+}
+
+.aq-dates-item.is-next .aq-dates-item__label {
+  color: var(--aq-accent-ink);
+}
+
+.aq-dates-item.is-next .aq-dates-item__node::after {
+  border-color: var(--aq-accent);
+  background: var(--aq-accent);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+}
+
+.aq-dates-chip--past {
+  border-color: var(--aq-line);
+  background: var(--aq-bg-sunken);
+  color: var(--aq-muted);
+}
+
+.aq-dates-chip--current {
+  border-color: transparent;
+  background: var(--aq-ok-soft);
+  color: var(--aq-ok);
+}
+
+.aq-dates-chip--next {
+  border-color: var(--aq-accent);
+  background: var(--aq-accent);
+  color: var(--aq-on-accent);
+}
+
+/* Small screens: rail on the left, date and chip on the first line, text below */
+@media (max-width: 640px) {
+  .aq-dates-item {
+    --aq-dates-pad: var(--aq-s-4);
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'node when chip'
+      'node body body';
+    column-gap: var(--aq-s-3);
+    padding-inline: var(--aq-s-2);
+  }
+
+  .aq-dates-item__when {
+    padding-bottom: 0;
+  }
+
+  .aq-dates-item__body {
+    padding-top: var(--aq-s-2);
+  }
+
+  .aq-dates-item__label {
+    font-size: var(--aq-text-base);
+  }
+}
+
+/* ---- Aside ----------------------------------------------------------------------------- */
+.aq-dates__aside {
+  display: grid;
+  gap: var(--aq-s-4);
+  padding: var(--aq-s-5);
+  border: 1px solid var(--aq-line-strong);
+  border-top: 3px solid var(--aq-ink);
+  border-radius: var(--aq-r-sm);
+  background: var(--aq-bg-sunken);
+}
+
+.aq-dates__aside-title {
+  margin: 0;
+  color: var(--aq-ink);
+  font-size: var(--aq-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.aq-dates__tz {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: var(--aq-s-2);
+  margin: 0;
+  color: var(--aq-ink-soft);
+  font-size: var(--aq-text-sm);
+  line-height: 1.55;
+}
+
+.aq-dates__tz svg {
+  margin-top: 0.2rem;
+  color: var(--aq-accent);
+}
+
+.aq-dates__links {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--aq-line-strong);
+}
+
+.aq-dates__links li {
+  padding: var(--aq-s-3) 0;
+  border-bottom: 1px solid var(--aq-line);
+}
+
+.aq-dates__links li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.aq-dates__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aq-s-2);
+  color: var(--aq-accent-ink);
+  font-size: var(--aq-text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.aq-dates__link:hover {
+  color: var(--aq-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.aq-dates__link svg {
+  transition: transform var(--aq-dur-base) var(--aq-ease-out);
+}
+
+.aq-dates__link:hover svg {
+  transform: translateX(2px);
+}
+
+.aq-dates__link-note {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--aq-muted);
+  font-size: var(--aq-text-xs);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-dates__link:hover svg {
+    transform: none;
+  }
+}

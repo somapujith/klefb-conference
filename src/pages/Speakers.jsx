@@ -1,29 +1,26 @@
+import { ArrowRight } from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import './secondary.css';
+
 export function Speakers() {
+  useDocumentTitle('Speakers');
+
   return (
-    <div className="min-h-screen bg-white pt-24 pb-16 flex items-center justify-center">
-      <div className="text-center">
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '2rem'
-        }}>
-          <div style={{
-            width: '100px',
-            height: '100px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '50px'
-          }}>
-            🎤
-          </div>
-          <h1 className="text-5xl font-bold text-slate-900">Coming Soon</h1>
-          <p className="text-xl text-slate-600">Exciting speakers will be announced soon</p>
-        </div>
-      </div>
+    <div className="aq-sec">
+      <PageHero
+        eyebrow="Speakers"
+        title="Keynote speakers"
+        lede="Keynote and invited speakers will be announced once confirmed."
+      >
+        <a className="aq-sec__btn" href="/call-for-papers">
+          Call for papers
+          <ArrowRight aria-hidden="true" />
+        </a>
+        <a className="aq-sec__btn aq-sec__btn--ghost" href="/important-dates">
+          Important dates
+        </a>
+      </PageHero>
     </div>
   );
 }

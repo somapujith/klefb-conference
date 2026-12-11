@@ -1,266 +1,496 @@
+import { ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
+import { PageHero } from '../components/ui/PageHero';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import {
+  CONFERENCE,
+  CONFERENCE_DATES,
+  CONFERENCE_SHORT,
+  IEEE_STATUS,
+  ORGANIZERS,
+  REVIEW_PROCESS,
+  formatDateRange,
+} from '../data/conference';
+import { TRACKS } from '../data/tracks';
+import { EVENTS, HOST } from '../data/host';
 import './About.css';
-import '../theme/typography.css';
+
+const SECTIONS = [
+  { id: 'conference', label: 'The conference' },
+  { id: 'organisers', label: 'Organisers & sponsors' },
+  { id: 'host', label: 'Host institute' },
+  { id: 'events', label: 'Tutorials & workshops' },
+  { id: 'ieee', label: 'About IEEE' },
+];
+
+// What each sponsorship type means (IEEE proposal, para 4).
+const SPONSORSHIP = {
+  financial: {
+    chip: 'Financial',
+    term: 'Financial sponsor',
+    definition: 'Underwrites the conference budget.',
+  },
+  technical: {
+    chip: 'Technical',
+    term: 'Technical co-sponsor',
+    definition: 'Reviews technical quality. Carries no financial liability.',
+  },
+};
+
+const ORGANIZER_CARDS = [
+  ORGANIZERS.organizer,
+  ORGANIZERS.parent,
+  ORGANIZERS.technicalSponsor,
+  ORGANIZERS.technicalSupport,
+];
+
+const TRACK_BY_CODE = Object.fromEntries(TRACKS.map((track) => [track.code, track]));
+
+const EVENT_STATUS = {
+  conducted: 'Conducted',
+  upcoming: 'Upcoming',
+};
+
+// Newest first, so recently conducted events lead the list.
+const EVENTS_BY_DATE = [...EVENTS].sort((a, b) => b.date.localeCompare(a.date));
+
+function SectionHead({ index, eyebrow, id, title, children }) {
+  return (
+    <header className="aq-about-head">
+      <p className="aq-label aq-about-head__eyebrow">
+        <span className="aq-about-head__index">{index}</span>
+        {eyebrow}
+      </p>
+      <h2 id={id} className="aq-about-head__title">
+        {title}
+      </h2>
+      {children && <p className="aq-about-head__intro">{children}</p>}
+    </header>
+  );
+}
+
+function AddressLines({ lines }) {
+  return (
+    <address className="aq-about-address">
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </address>
+  );
+}
+
+function TrackCodes({ codes }) {
+  return (
+    <ul className="aq-about-codes">
+      {codes.map((code) => {
+        const track = TRACK_BY_CODE[code];
+        return (
+          <li key={code}>
+            {track ? (
+              <a
+                className="aq-about-code"
+                href={`/tracks#${track.id}`}
+                title={track.title}
+                aria-label={`${code}: ${track.title}`}
+              >
+                {code}
+              </a>
+            ) : (
+              <span className="aq-about-code">{code}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function NewTabLink({ href, children, className }) {
+  return (
+    <a className={className} href={href} target="_blank" rel="noreferrer">
+      {children}
+      <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
+      <span className="aq-sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function OrganiserCard({ org }) {
+  const kind = SPONSORSHIP[org.sponsorship];
+  return (
+    <article className={`aq-about-org aq-about-org--${org.sponsorship}`}>
+      <div className="aq-about-org__chips">
+        <span className={`aq-about-chip aq-about-chip--${org.sponsorship}`}>
+          {kind.chip}
+          <span className="aq-sr-only"> sponsorship</span>
+        </span>
+        {org.status === 'pending' && (
+          <span className="aq-about-chip aq-about-chip--pending">Applied — approval pending</span>
+        )}
+      </div>
+      <p className="aq-label aq-about-org__role">{org.role}</p>
+      <h3 className="aq-about-org__name">{org.name}</h3>
+      <p className="aq-about-org__unit">{org.unit}</p>
+      <AddressLines lines={org.address} />
+      <p className="aq-about-org__detail">{org.detail}</p>
+    </article>
+  );
+}
 
 export function About() {
+  useDocumentTitle('About');
+
+  const { venue } = CONFERENCE;
+
   return (
-    <div className="min-h-screen bg-white font-sans selection:bg-slate-900 selection:text-white">
-      {/* Hero Section */}
-      <div className="pt-40 pb-32 px-4 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:4rem_4rem]">
-        <div className="container mx-auto px-4 max-w-6xl text-center">
-          <div className="label border border-slate-900 text-slate-900 bg-white inline-block px-4 py-1 mb-10">
-            Conference 2027
-          </div>
-          <h1 className="heading-large font-bold text-slate-900 mb-8 uppercase">
-            AIQSEC
-          </h1>
-          <p className="body-large text-slate-600 max-w-3xl mx-auto">
-            A premier international conference bringing together the brightest minds in artificial intelligence and advanced computing systems.
-          </p>
-        </div>
-      </div>
+    <div className="aq-about">
+      <PageHero eyebrow="About" title={`About ${CONFERENCE_SHORT}`} lede={CONFERENCE.tagline}>
+        <nav className="aq-about-toc" aria-label="On this page">
+          <ul>
+            {SECTIONS.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`}>{section.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageHero>
 
-      {/* Mission Section */}
-      <div className="py-24 px-4 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid md:grid-cols-12 gap-12 lg:gap-24 items-start">
-            <div className="md:col-span-5 md:border-r border-slate-200 pr-12 lg:pr-24 h-full">
-              <div className="label border border-slate-300 text-slate-900 inline-flex items-center px-4 py-1.5 mb-12">
-                Our Mission
-              </div>
-              <h2 className="heading-medium font-bold text-slate-900 mb-8">
-                Advancing Innovation in Computing.
-              </h2>
-              <p className="body-large text-slate-600">
-                We foster excellence in advanced computing research by providing a global platform for knowledge exchange, collaboration, and breakthrough discoveries that shape the future of technology.
+      {/* The conference */}
+      <section id="conference" className="aq-about-section" aria-labelledby="conference-title">
+        <div className="aq-container">
+          <SectionHead index="01" eyebrow="Overview" id="conference-title" title="The conference" />
+
+          <div className="aq-about-overview">
+            <div className="aq-about-overview__text">
+              <p className="aq-about-overview__name">
+                {CONFERENCE.name}
+                <span>{CONFERENCE_SHORT}</span>
               </p>
+              <p>
+                {CONFERENCE_SHORT} is the {CONFERENCE.edition} edition of a research conference
+                where artificial intelligence, quantum computing and security meet. It invites
+                original work on making intelligent systems trustworthy, preparing computing and
+                cryptography for the quantum era, and building systems that are secure by design.
+              </p>
+              <p>{CONFERENCE.modeNote}</p>
             </div>
-            
-            <div className="md:col-span-7 space-y-16">
-              <div className="pl-6 border-l-4 border-slate-900 py-2">
-                <div className="subheading-large text-slate-900">
-                  "Empowering the next generation of researchers to build intelligent systems that solve real-world problems."
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-8 border-t border-slate-100">
-                {['World-class Research', 'Global Collaboration', 'Future Technology'].map((item, i) => (
-                  <div key={i} className="flex flex-col gap-3">
-                    <span className="text-slate-900 font-bold text-sm tracking-wide uppercase border-b border-slate-200 pb-3">{`0${i + 1}`}</span>
-                    <span className="text-slate-700 font-medium text-sm">{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* KL University Section - DISABLED */}
-      {/* <div className="py-32 px-4 bg-slate-50 border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid md:grid-cols-2 gap-16 lg:gap-24 items-center">
-            <div className="order-2 md:order-1 relative p-4 bg-white border border-slate-200 shadow-sm">
-              <img
-                src="/assets/kl-university-institution.png"
-                alt="KL University - Premier Institution"
-                className="w-full h-auto object-cover grayscale hover:grayscale-0 transition-all duration-700"
-              />
-            </div>
-            <div className="order-1 md:order-2 space-y-12">
+            <dl className="aq-about-facts">
               <div>
-                <h2 className="heading-large font-bold text-slate-900 mb-8">
-                  KL University
-                </h2>
-                <div className="h-px w-24 bg-slate-900 mb-8"></div>
-                <p className="body-large text-slate-600 mb-6">
-                  Established in 1980, KL University has evolved into a premier educational institution offering undergraduate, postgraduate, and doctoral programs in engineering and management.
-                </p>
-                <p className="body-large text-slate-600">
-                  Located in Bachupally, Hyderabad, the university provides state-of-the-art infrastructure and a focus on research excellence, making it the perfect venue for intellectual exchange and global collaboration.
-                </p>
+                <dt>Edition</dt>
+                <dd>{CONFERENCE.edition} edition</dd>
               </div>
-              <div className="flex gap-16 border-y border-slate-200 py-8">
-                <div>
-                  <div className="heading-large font-bold text-slate-900 mb-1">44+</div>
-                  <div className="label text-slate-500">Years of Excellence</div>
-                </div>
-                <div>
-                  <div className="heading-large font-bold text-slate-900 mb-1">25K+</div>
-                  <div className="label text-slate-500">Students Enrolled</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div> */}
-
-      {/* IEEE Section */}
-      <div className="py-32 px-4 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="grid md:grid-cols-2 gap-16 lg:gap-24 items-center">
-            <div className="space-y-12">
               <div>
-                <h2 className="heading-large font-bold text-slate-900 mb-8">
-                  IEEE - The World's Largest Technical Professional Organization
-                </h2>
-                <div className="h-px w-24 bg-slate-900 mb-8"></div>
-                <p className="body-large text-slate-600 mb-6">
-                  The Institute of Electrical and Electronics Engineers (IEEE) is the world's largest technical professional organization dedicated to advancing technology for humanity. With over 400,000 members across 160 countries, IEEE drives innovation in electrical engineering, computer science, and related disciplines.
-                </p>
-                <p className="body-large text-slate-600">
-                  IEEE's mission is to foster technological innovation and excellence while promoting professional development, advancing global community awareness, and enhancing the quality of life for all people through its members, volunteers, and partners.
-                </p>
+                <dt>Theme</dt>
+                <dd>{CONFERENCE.theme}</dd>
               </div>
-            </div>
-            <div className="order-2 md:order-1 relative p-4 bg-white border border-slate-200 shadow-sm">
-              <img
-                src="/ieee-logo.svg"
-                alt="IEEE Logo"
-                className="w-full h-auto object-contain"
-              />
-            </div>
+              <div>
+                <dt>Dates</dt>
+                <dd>
+                  <time dateTime={CONFERENCE_DATES.date}>{formatDateRange(CONFERENCE_DATES)}</time>
+                </dd>
+              </div>
+              <div>
+                <dt>Mode</dt>
+                <dd>{CONFERENCE.mode}</dd>
+              </div>
+              <div>
+                <dt>Venue</dt>
+                <dd>
+                  {venue.name}, {venue.city}
+                </dd>
+              </div>
+              <div>
+                <dt>Peer review</dt>
+                <dd>
+                  {REVIEW_PROCESS.model}, at least {REVIEW_PROCESS.minReviewers} reviewers per paper
+                </dd>
+              </div>
+            </dl>
           </div>
-        </div>
-      </div>
 
-      {/* Student Branches Section */}
-      <div className="py-40 md:py-48 px-4 bg-white">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center mb-32">
-            <h2 className="heading-large font-bold text-slate-900 mb-6">
-              IEEE Active Student Chapters at KLEFB SB
-            </h2>
-            <div className="h-px w-24 bg-slate-900 mx-auto mb-8"></div>
-            <p className="body-large text-slate-600 max-w-3xl mx-auto">
-              We host multiple IEEE Student Branches dedicated to different technical domains, providing students with specialized knowledge and professional development opportunities.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[
-              { logo: '/comsoc.png', name: 'COMSOC', desc: 'Communications Society - Advancing communications and information distribution technologies' },
-              { logo: '/IEEE_Computer.png', name: 'CS', desc: 'Computer Society - Driving innovation in computing technology and systems' },
-              { logo: '/IEEE-IAS-Logo.webp', name: 'IAS', desc: 'Industry Applications Society - Bridging theory and practical applications' },
-              { logo: '/SMC.jpg', name: 'SMC', desc: 'Systems, Man, and Cybernetics Society - Systems science and engineering excellence' },
-            ].map((branch, i) => (
-              <div key={i} className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col items-center text-center h-full">
-                <div className="w-32 h-32 mb-8 flex items-center justify-center">
-                  <img
-                    src={branch.logo}
-                    alt={branch.name}
-                    className="w-full h-full object-contain"
+          <h3 className="aq-about-subhead">Tracks</h3>
+          <ol className="aq-about-tracks">
+            {TRACKS.map((track) => (
+              <li key={track.id}>
+                <a href={`/tracks#${track.id}`}>
+                  <span className="aq-about-tracks__code">{track.code}</span>
+                  <span className="aq-about-tracks__title">{track.title}</span>
+                  <ArrowRight
+                    className="aq-about-tracks__arrow"
+                    size={16}
+                    strokeWidth={2}
+                    aria-hidden="true"
                   />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Organising & co-sponsoring institutes (IEEE proposal, para 4) */}
+      <section id="organisers" className="aq-about-section" aria-labelledby="organisers-title">
+        <div className="aq-container">
+          <SectionHead
+            index="02"
+            eyebrow="Organisation"
+            id="organisers-title"
+            title="Organising & co-sponsoring institutes"
+          >
+            The institutions behind {CONFERENCE_SHORT}, with full postal addresses. Each is marked
+            as a financial or a technical sponsor.
+          </SectionHead>
+
+          <div className="aq-about-legend">
+            <p className="aq-label aq-about-legend__label">Key</p>
+            <dl className="aq-about-legend__list">
+              {Object.entries(SPONSORSHIP).map(([key, kind]) => (
+                <div key={key} className="aq-about-legend__item">
+                  <dt>
+                    <span className={`aq-about-chip aq-about-chip--${key}`}>{kind.chip}</span>
+                  </dt>
+                  <dd>
+                    <strong>{kind.term}</strong> — {kind.definition}
+                  </dd>
                 </div>
-                <h3 className="font-bold text-slate-900 mb-4 text-lg">
-                  {branch.name}
-                </h3>
-                <p className="text-slate-600 text-sm leading-relaxed">
-                  {branch.desc}
-                </p>
-              </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="aq-about-orgs">
+            {ORGANIZER_CARDS.map((org) => (
+              <OrganiserCard key={org.name} org={org} />
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Affinity Groups Section */}
-      <div className="py-40 md:py-48 px-4 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="text-center mb-32">
-            <h2 className="heading-large font-bold text-slate-900 mb-6">
-              IEEE Affinity Groups at KLEFB SB
-            </h2>
-            <div className="h-px w-24 bg-slate-900 mx-auto mb-8"></div>
-            <p className="body-large text-slate-600 max-w-3xl mx-auto">
-              Our affinity groups support professional communities and promote diversity, inclusion, and equal opportunity within IEEE.
-            </p>
-          </div>
+      {/* Host institute (IEEE proposal, para 13) */}
+      <section id="host" className="aq-about-section" aria-labelledby="host-title">
+        <div className="aq-container">
+          <SectionHead
+            index="03"
+            eyebrow="Host institute"
+            id="host-title"
+            title="Research strength & domain expertise"
+          />
 
-          <div className="max-w-2xl mx-auto">
-            <div className="bg-slate-50 p-12 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col md:flex-row items-center gap-12">
-              <div className="w-32 h-32 flex-shrink-0 flex items-center justify-center bg-white rounded-xl border border-slate-200">
+          <div className="aq-about-host">
+            <figure className="aq-about-host__figure">
+              <div className="aq-about-host__frame">
+                <span className="aq-about-host__rail" aria-hidden="true">
+                  {HOST.campus.short} / Host campus
+                </span>
                 <img
-                  src="/WIE.webp"
-                  alt="WIE - Women in Engineering"
-                  className="w-full h-full object-contain p-4"
+                  src={HOST.campus.image.src}
+                  alt={HOST.campus.image.alt}
+                  width={HOST.campus.image.width}
+                  height={HOST.campus.image.height}
+                  loading="lazy"
+                  decoding="async"
                 />
+                <span className="aq-about-host__location">
+                  <MapPin size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {venue.city}, {venue.country}
+                </span>
               </div>
-              <div className="flex-grow text-center md:text-left">
-                <h3 className="heading-medium font-bold text-slate-900 mb-4">
-                  WIE - Women in Engineering
-                </h3>
-                <p className="body-large text-slate-600">
-                  IEEE Women in Engineering (WIE) is dedicated to promoting women engineers and scientists, inspiring girls around the world to achieve their career and life goals. WIE advocates for equality, demonstrates the value of diversity and inclusion, and builds community among IEEE members to enhance the contribution of women to the engineering profession.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+              <figcaption>{HOST.campus.name}</figcaption>
+            </figure>
 
-      {/* Why Attend Section */}
-      <div className="py-32 px-4 bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex flex-col md:flex-row md:items-center justify-between mb-16 gap-12">
-            <div className="max-w-2xl">
-              <span className="label border border-slate-200 text-slate-800 inline-block px-4 py-1.5 mb-6">
-                Benefits
-              </span>
-              <h2 className="heading-large font-bold text-slate-900">
-                Why Attend AIQSEC 2027
-              </h2>
-            </div>
-            <p className="body-large text-slate-500 max-w-sm">
-              Join a global community of innovators, researchers, and thought leaders shaping the future of advanced computing.
-            </p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 border border-slate-200">
-            {[
-              { icon: (<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="square" strokeLinejoin="miter" strokeWidth={1.5} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>), title: 'Global Community', desc: 'Connect with researchers and professionals from over 50 countries worldwide.' },
-              { icon: (<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="square" strokeLinejoin="miter" strokeWidth={1.5} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>), title: 'Cutting-Edge', desc: 'Access breakthrough innovations in AI and advanced computing technologies.' },
-              { icon: (<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="square" strokeLinejoin="miter" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>), title: 'Networking', desc: 'Build meaningful collaborations and lasting partnerships with industry leaders.' },
-              { icon: (<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="square" strokeLinejoin="miter" strokeWidth={1.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>), title: 'Career Growth', desc: 'Explore diverse opportunities and expand your professional horizons significantly.' },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className="p-10 lg:p-12 flex flex-col h-full hover:bg-slate-50 transition-colors duration-300"
-              >
-                <div className="w-10 h-10 flex items-center justify-center border border-slate-200 text-slate-800 mb-8 bg-white">
-                  {item.icon}
+            <div className="aq-about-host__body">
+              <img
+                className="aq-about-host__logo"
+                src={HOST.campus.logo.src}
+                alt={HOST.campus.logo.alt}
+                width={HOST.campus.logo.width}
+                height={HOST.campus.logo.height}
+                loading="lazy"
+                decoding="async"
+              />
+              <p className="aq-about-host__name">
+                {HOST.name}
+                <span>{HOST.shortName}</span>
+              </p>
+              {HOST.summary.map((paragraph) => (
+                <p key={paragraph.slice(0, 32)} className="aq-about-host__text">
+                  {paragraph}
+                </p>
+              ))}
+              <dl className="aq-about-host__facts">
+                <div>
+                  <dt>Established</dt>
+                  <dd>
+                    {HOST.established} · {HOST.origin}
+                  </dd>
                 </div>
-                <h3 className="subheading-medium font-bold text-slate-900 mb-4">
-                  {item.title}
-                </h3>
-                <p className="body-small text-slate-500 flex-grow">
-                  {item.desc}
-                </p>
-              </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{HOST.status}</dd>
+                </div>
+                <div>
+                  <dt>Campus</dt>
+                  <dd>
+                    <AddressLines lines={HOST.campus.address} />
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <h3 className="aq-about-subhead">Teaching & research focus</h3>
+          <p className="aq-about-subintro">
+            The areas KLH faculty teach and research in, and the {CONFERENCE.acronym} tracks each
+            one feeds.
+          </p>
+          <ul className="aq-about-focus">
+            {HOST.focusAreas.map((area, i) => (
+              <li key={area.title} className="aq-about-focus__item">
+                <span className="aq-about-focus__index" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h4 className="aq-about-focus__title">{area.title}</h4>
+                <p className="aq-about-focus__detail">{area.detail}</p>
+                <div className="aq-about-focus__tracks">
+                  <span className="aq-label">Tracks</span>
+                  <TrackCodes codes={area.tracks} />
+                </div>
+              </li>
             ))}
+          </ul>
+
+          <h3 className="aq-about-subhead">{HOST.ieeeBranch}</h3>
+          <p className="aq-about-subintro">
+            IEEE society chapters and the affinity group active on the KLH campus.
+          </p>
+          <ul className="aq-about-units">
+            {HOST.ieeeUnits.map((unit) => (
+              <li key={unit.short} className="aq-about-units__item">
+                <img src={unit.logo} alt="" loading="lazy" decoding="async" />
+                <p className="aq-about-units__name">
+                  {unit.name}
+                  <span>
+                    {unit.kind} · {unit.short}
+                  </span>
+                </p>
+                <p className="aq-about-units__detail">{unit.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Tutorials, workshops & symposiums (IEEE proposal, para 13) */}
+      <section id="events" className="aq-about-section" aria-labelledby="events-title">
+        <div className="aq-container">
+          <SectionHead
+            index="04"
+            eyebrow="Academic activity"
+            id="events-title"
+            title="Tutorials, workshops & symposiums"
+          >
+            Academic events at the host institute in the {CONFERENCE.acronym} subject areas, with
+            the organising department and the tracks each one relates to.
+          </SectionHead>
+
+          {EVENTS_BY_DATE.length > 0 && (
+            <div className="aq-about-table">
+              <table className="aq-about-events">
+                <caption>
+                  Events at {HOST.campus.short} related to {CONFERENCE.acronym} tracks, newest first
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Event</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Organised by</th>
+                    <th scope="col">Track relevance</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {EVENTS_BY_DATE.map((event) => (
+                    <tr key={event.id}>
+                      <th scope="row" data-label="Event">
+                        {event.url ? (
+                          <NewTabLink className="aq-about-events__link" href={event.url}>
+                            {event.title}
+                          </NewTabLink>
+                        ) : (
+                          event.title
+                        )}
+                        {event.venue && (
+                          <span className="aq-about-events__venue">{event.venue}</span>
+                        )}
+                      </th>
+                      <td data-label="Type">{event.type}</td>
+                      <td data-label="Date">
+                        <time dateTime={event.date}>{formatDateRange(event)}</time>
+                      </td>
+                      <td data-label="Organised by">{event.organiser}</td>
+                      <td data-label="Track relevance">
+                        <TrackCodes codes={event.relevance} />
+                      </td>
+                      <td data-label="Status">
+                        <span className={`aq-about-chip aq-about-chip--${event.status}`}>
+                          {EVENT_STATUS[event.status] ?? event.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* About IEEE */}
+      <section id="ieee" className="aq-about-section" aria-labelledby="ieee-title">
+        <div className="aq-container aq-about-ieee">
+          <SectionHead index="05" eyebrow="IEEE" id="ieee-title" title="About IEEE" />
+          <div className="aq-about-ieee__body">
+            <p>
+              The Institute of Electrical and Electronics Engineers (IEEE) is the world’s largest
+              technical professional organisation dedicated to advancing technology for humanity,
+              with more than 400,000 members in over 160 countries.
+            </p>
+            <p>
+              IEEE fosters technological innovation and excellence through its publications,
+              conferences and standards, and supports the professional development of its members,
+              volunteers and partners.
+            </p>
+            <p className="aq-about-status">
+              <span className="aq-label">Status</span>
+              {IEEE_STATUS.long}
+            </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* CTA Section */}
-      <div className="py-24 md:py-32 px-4 bg-white">
-        <div className="container mx-auto px-4 max-w-5xl">
-          <div className="bg-slate-50 p-12 md:p-24 text-center rounded-[3rem] border border-slate-100 shadow-sm relative overflow-hidden">
-            <h2 className="heading-large font-bold text-slate-900 mb-8">
-              Ready to Join Us?
+      {/* Next steps */}
+      <section className="aq-about-cta" aria-labelledby="about-cta-title">
+        <div className="aq-container aq-about-cta__inner">
+          <div>
+            <h2 id="about-cta-title" className="aq-about-cta__title">
+              Take part in {CONFERENCE_SHORT}
             </h2>
-            <p className="body-large text-slate-500 mb-12 max-w-3xl mx-auto">
-              Submit your research and be part of a transformative conference experience shaping the future of AI.
+            <p className="aq-about-cta__text">
+              Scope, submission guidelines and deadlines are in the call for papers.
             </p>
-            <a
-              href="/call-for-papers"
-              className="inline-flex items-center justify-center gap-3 bg-white border border-black text-black font-medium px-12 py-3 hover:bg-slate-100 transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 rounded-full"
-            >
-              <span className="button">Submit Your Paper</span>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+          </div>
+          <div className="aq-about-cta__actions">
+            <a className="aq-about-btn aq-about-btn--primary" href="/call-for-papers">
+              Call for papers
+              <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+            </a>
+            <a className="aq-about-btn" href="/committee">
+              Committee
             </a>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
