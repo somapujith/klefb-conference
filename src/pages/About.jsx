@@ -27,7 +27,7 @@ const SPONSORSHIP = {
   financial: {
     chip: 'Financial',
     term: 'Financial sponsor',
-    definition: 'Underwrites the conference budget.',
+    definition: 'Meets the cost of the conference and its financial liability.',
   },
   technical: {
     chip: 'Technical',

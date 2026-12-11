@@ -2,7 +2,7 @@
 
 Point-by-point record of how each review comment is addressed on the conference website, and what the organisers still have to supply before resubmission. Page paths are relative to the site root.
 
-All conference facts (title, dates, venue, organisers, review policy) live in `src/data/conference.js`; tracks in `src/data/tracks.js`; fees in `src/data/registrationFees.js`; committee in `src/data/committee.js`; host-institute events in `src/data/host.js`; budget in `src/data/budget.js`.
+All conference facts (title, dates, venue, organisers, review policy) live in `src/data/conference.js`; tracks in `src/data/tracks.js`; fees in `src/data/registrationFees.js`; committee in `src/data/committee.js`; host-institute events in `src/data/host.js`.
 
 | # | Para | Comment (summary) | Where it is addressed | Status |
 |---|------|-------------------|-----------------------|--------|
@@ -11,7 +11,7 @@ All conference facts (title, dates, venue, organisers, review policy) live in `s
 | 3 | 4 | Name and address of organising / co-sponsoring institutes; financial vs technical sponsors | `/about#organisers`: KLEF (organiser and financial sponsor) with full address; KL Deemed to be University main campus; IEEE Hyderabad Section (technical co-sponsor, applied); IEEE KLEFB Student Branch (technical association). Summary in the home page and footer. | Done |
 | 4 | 5 | Tracks aligned with the theme; domain-expert track chairs | `/tracks`: six tracks (T1–T6) mapped onto the AI / quantum / security theme, each with topics and a track-chairs block. | **Needs names**: add confirmed chairs to `src/data/tracks.js` |
 | 5 | 7 | Scopus profiles of General, TPC and Publication chairs; email consent from everyone listed | `/committee`: Scopus links on the Honorary, General and TPC & Publication chairs. Until IDs are added, each link is a Scopus author search, labelled "Find on Scopus". | **Needs data**: add `scopusId` per chair; collect consent emails and set `consent: 'received'` in `src/data/committee.js` |
-| 6 | 8–9 | Budget details; TCS fee US$1,450 (IEEE CEE), ₹25,000 (Hyderabad Section), IEEE Xplore US$22 per paper | `/budget`: assumptions, itemised expenses (the three IEEE lines grouped first), income, contingency, KLEF as balancing financial sponsor. | Done (review the estimates) |
+| 6 | 8–9 | Budget details; TCS fee US$1,450 (IEEE CEE), ₹25,000 (Hyderabad Section), IEEE Xplore US$22 per paper | Not on the website. Include it in the proposal's own budget section. | **Proposal only** |
 | 7 | 10 | At least 15% discount for IEEE members and student members | `/registration`: every IEEE tier is at least 15% below the matching non-IEEE fee, with the saving shown on each fee. A minimum-discount check is built into the fee data. | Done |
 | 8 | 13 | Host institute's research strength; tutorials, workshops and symposiums conducted | `/about#host` (focus areas, IEEE student branch chapters) and `/about#events` (events table). | **Needs data**: add past tutorials, workshops and symposiums to `src/data/host.js` |
 | 9 | 15 | Double-blind; 3-tier review + AI check + plagiarism check | `/call-for-papers#review`: plagiarism check (iThenticate, ≤15% overall, ≤3% single source), AI-content check with IEEE disclosure rule, then Tier 1 desk review, Tier 2 double-blind review by at least three reviewers, and Tier 3 meta-review with the TPC decision. Camera-ready papers are checked again. | Done |

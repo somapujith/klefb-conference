@@ -14,7 +14,6 @@ import { Contact } from './pages/Contact';
 import { NotFound } from './pages/NotFound';
 import { Registration } from './pages/Registration';
 import { Payment } from './pages/Payment';
-import { Budget } from './pages/Budget';
 import { AdminLogin } from './pages/AdminLogin';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ToastProvider } from './context/ToastContext';
@@ -75,9 +74,6 @@ function App() {
     case '/tracks':
     case '/themes':
       page = <Themes />;
-      break;
-    case '/budget':
-      page = <Budget />;
       break;
     case '/sponsorship':
       page = <Sponsorship />;

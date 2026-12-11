@@ -49,7 +49,7 @@ export const ORGANIZERS = {
     name: 'Koneru Lakshmaiah Education Foundation (KL Deemed to be University)',
     unit: 'Hyderabad Campus (KLH), Bachupally–Bowrampet',
     address: VENUE_ADDRESS_LINES,
-    detail: 'Hosts the conference and underwrites its full budget.',
+    detail: 'Hosts the conference and meets its full cost.',
   },
   parent: {
     role: 'Parent institution',

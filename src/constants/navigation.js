@@ -18,7 +18,6 @@ export const NAV_ITEMS = [
         testId: 'link-organisers',
       },
       { href: '/venue', label: 'Venue', description: 'KLH University, Hyderabad', testId: 'link-venue' },
-      { href: '/budget', label: 'Budget', description: 'Estimated income and expenses', testId: 'link-budget' },
     ],
   },
   {
@@ -67,7 +66,6 @@ export const FOOTER_LINKS = {
     { href: '/important-dates', label: 'Important Dates' },
     { href: '/venue', label: 'Venue' },
     { href: '/sponsorship', label: 'Sponsorship' },
-    { href: '/budget', label: 'Budget' },
   ],
   authors: [
     { href: '/call-for-papers', label: 'Call for Papers' },
