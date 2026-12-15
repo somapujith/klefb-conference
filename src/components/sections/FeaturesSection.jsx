@@ -68,7 +68,7 @@ const GLANCE = [
   },
   {
     label: 'Proceedings',
-    value: <a href="/call-for-papers#proceedings">{IEEE_STATUS.short}</a>,
+    value: <a href="/call-for-papers#policies">{IEEE_STATUS.short}</a>,
     note: 'Approval pending',
   },
 ];

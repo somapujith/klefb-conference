@@ -25,6 +25,9 @@ All conference facts (title, dates, venue, organisers, review policy) live in `s
 4. Add Scopus author IDs for the General, TPC and Publication chairs.
 5. List the host institute's past tutorials, workshops and symposiums, with dates.
 6. Recruit additional international and national committee members.
-7. Do not describe IEEE technical co-sponsorship as approved until IEEE confirms it. The site currently says "applied for" and shows no IEEE logo.
+7. Do not describe IEEE technical co-sponsorship as approved until IEEE confirms it. The site currently says "applied for" and shows no IEEE co-sponsor logo. `/about` does show IEEE society logos for the student branch chapters: confirm IEEE permits that before approval.
 8. Confirm the spelling of these committee names: "Dr. L. Kotewara Rao", "Dr. Obsagilo" (single name), "Dr. Jayakumar Loganthan", "Vardhmaan".
-9. Add the real paper-submission portal link (`SUBMISSION_URL` in `src/pages/CallForPapers.jsx`) when it opens.
+9. Set the paper-submission portal link (`SUBMISSION_URL` in `src/data/conference.js`). The site shows the link as soon as it is set, marked with the opening date.
+10. Set the conference bank account (`BANK_ACCOUNT` in `src/data/conference.js`) to offer bank transfer. International authors cannot pay by UPI, so they need it; add a SWIFT/BIC code to the account and to the Payment page for them.
+11. Redeploy the payment server (`server/`) and point `VITE_API_URL` at it. Until it answers, the Payment page tells visitors not to send money. Complete the security review of the server and the admin login before redeploying.
+12. Confirm the UPI account behind `public/qr-code.jpg`.

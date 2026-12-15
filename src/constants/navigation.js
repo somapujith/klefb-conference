@@ -17,6 +17,12 @@ export const NAV_ITEMS = [
         description: 'KLEF and IEEE Hyderabad Section',
         testId: 'link-organisers',
       },
+      {
+        href: '/sponsorship',
+        label: 'Sponsorship',
+        description: 'Current sponsors and sponsor tiers',
+        testId: 'link-sponsorship',
+      },
       { href: '/venue', label: 'Venue', description: 'KLH University, Hyderabad', testId: 'link-venue' },
     ],
   },
@@ -30,7 +36,7 @@ export const NAV_ITEMS = [
         description: 'Scope, paper format and policies',
         testId: 'link-call-for-papers',
       },
-      { href: '/tracks', label: 'Tracks', description: 'Six tracks and their chairs', testId: 'link-tracks' },
+      { href: '/tracks', label: 'Tracks', description: 'Six tracks and their topics', testId: 'link-tracks' },
       {
         href: '/important-dates',
         label: 'Important dates',
@@ -39,8 +45,8 @@ export const NAV_ITEMS = [
       },
       {
         href: '/call-for-papers#review',
-        label: 'Review process',
-        description: 'Three-tier, double-blind review',
+        label: 'Review & plagiarism policy',
+        description: 'Double-blind review and similarity limits',
         testId: 'link-review',
       },
     ],
@@ -69,7 +75,7 @@ export const FOOTER_LINKS = {
   ],
   authors: [
     { href: '/call-for-papers', label: 'Call for Papers' },
-    { href: '/call-for-papers#review', label: 'Review Process' },
+    { href: '/call-for-papers#review', label: 'Review & Plagiarism Policy' },
     { href: '/registration', label: 'Registration' },
     { href: '/contact', label: 'Contact' },
   ],

@@ -406,6 +406,65 @@ address.aq-sec__fact-value {
   }
 }
 
+/* Contact: people listed inside a card */
+.aq-sec__card .aq-sec__facts {
+  margin-top: var(--aq-s-5);
+}
+
+/* Sponsorship: current organisers and sponsors (chips match the About page) */
+.aq-sec__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aq-s-2);
+  align-items: center;
+  margin-bottom: var(--aq-s-4);
+}
+
+.aq-sec__chips img {
+  width: auto;
+  height: 44px;
+  margin-left: auto;
+}
+
+.aq-sec__chip {
+  padding: 3px 10px;
+  font-size: var(--aq-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  border-radius: var(--aq-r-pill);
+}
+
+.aq-sec__chip--financial {
+  color: var(--aq-klh);
+  background: var(--aq-klh-soft);
+  border-color: rgba(163, 18, 43, 0.18);
+}
+
+.aq-sec__chip--technical {
+  color: var(--aq-accent-ink);
+  background: var(--aq-accent-soft);
+  border-color: rgba(37, 99, 235, 0.18);
+}
+
+.aq-sec__chip--pending {
+  color: var(--aq-warn);
+  background: var(--aq-warn-soft);
+  border-color: rgba(146, 64, 14, 0.2);
+}
+
+.aq-sec__card-text + .aq-sec__card-text {
+  margin-top: var(--aq-s-3);
+}
+
+@media (min-width: 640px) {
+  /* Keeps the text of neighbouring cards level when only one has a logo. */
+  .aq-sec__chips {
+    min-height: 44px;
+  }
+}
+
 /* Sponsorship tiers */
 .aq-sec__tier {
   position: relative;

@@ -238,13 +238,18 @@ export function Themes() {
   useDocumentTitle('Tracks');
 
   const email = CONFERENCE.contact.email;
+  const allChairsNamed = TRACKS.every((track) => track.chairs.length > 0);
 
   return (
     <div className="aq-tracks">
       <PageHero
         eyebrow="Tracks"
         title="Six tracks, one theme"
-        lede={`${CONFERENCE.theme}. Each track is led by track chairs who are experts in its domain.`}
+        lede={
+          allChairsNamed
+            ? `${CONFERENCE.theme}. Each track is led by track chairs who are experts in its domain.`
+            : `${CONFERENCE.theme}. Track chairs are listed with each track as they are confirmed.`
+        }
       >
         <a href="/call-for-papers" className="aq-tracks-btn aq-tracks-btn--primary">
           Call for papers

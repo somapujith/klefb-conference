@@ -1,11 +1,23 @@
-import { CircleCheck, Crown, Medal, Shield, Mail, Info } from 'lucide-react';
+import { ArrowRight, CircleCheck, Crown, Medal, Shield, Mail } from 'lucide-react';
 import { PageHero } from '../components/ui/PageHero';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { CONFERENCE, CONFERENCE_SHORT, IEEE_STATUS, ORGANIZERS } from '../data/conference';
+import { HOST } from '../data/host';
 import './secondary.css';
 
 const { email } = CONFERENCE.contact;
 const MAILTO = `mailto:${email}?subject=${encodeURIComponent(`Sponsorship enquiry: ${CONFERENCE_SHORT}`)}`;
+
+// Same order and labels as the organiser cards on the About page.
+const SPONSORS = [
+  // Only the organiser has a logo here: IEEE does not permit its logo before co-sponsorship is approved.
+  { org: ORGANIZERS.organizer, logo: HOST.campus.logo },
+  { org: ORGANIZERS.parent },
+  { org: ORGANIZERS.technicalSponsor },
+  { org: ORGANIZERS.technicalSupport },
+];
+
+const SPONSORSHIP_LABELS = { financial: 'Financial', technical: 'Technical' };
 
 // Tier prices as published by the organising committee (INR, plus 18% GST).
 const TIERS = [
@@ -60,8 +72,8 @@ export function Sponsorship() {
     <div className="aq-sec">
       <PageHero
         eyebrow="Sponsorship"
-        title={`Partner with ${CONFERENCE_SHORT}`}
-        lede={`On behalf of the organising committee, we invite organisations to sponsor ${CONFERENCE_SHORT} and reach the researchers, faculty and industry delegates who attend in ${CONFERENCE.venue.city}, India.`}
+        title="Sponsors and sponsorship"
+        lede={`The institutions behind ${CONFERENCE_SHORT}, and how your organisation can sponsor the conference and reach the researchers, faculty and industry delegates who attend in ${CONFERENCE.venue.city}, India.`}
       >
         <a className="aq-sec__btn" href={MAILTO}>
           <Mail aria-hidden="true" />
@@ -69,7 +81,54 @@ export function Sponsorship() {
         </a>
       </PageHero>
 
-      <section className="aq-sec__section" aria-labelledby="sponsorship-tiers">
+      <section className="aq-sec__section" aria-labelledby="sponsorship-current">
+        <div className="aq-container">
+          <div className="aq-sec__head">
+            <h2 id="sponsorship-current" className="aq-sec__h2">
+              Organisers and sponsors
+            </h2>
+            <p className="aq-sec__intro">
+              Each institution is marked by its type of sponsorship, financial or technical.{' '}
+              <a className="aq-sec__link" href="/about#organisers">
+                Full addresses
+                <ArrowRight aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+
+          <div className="aq-sec__grid aq-sec__grid--2">
+            {SPONSORS.map(({ org, logo }) => (
+              <article key={org.name} className="aq-sec__card">
+                <div className="aq-sec__chips">
+                  <span className={`aq-sec__chip aq-sec__chip--${org.sponsorship}`}>
+                    {SPONSORSHIP_LABELS[org.sponsorship]}
+                    <span className="aq-sr-only"> sponsorship</span>
+                  </span>
+                  {org.status === 'pending' && (
+                    <span className="aq-sec__chip aq-sec__chip--pending">
+                      Applied — approval pending
+                    </span>
+                  )}
+                  {logo && (
+                    <img src={logo.src} alt="" width={logo.width} height={logo.height} />
+                  )}
+                </div>
+                <p className="aq-label aq-sec__fact-label">{org.role}</p>
+                <h3 className="aq-sec__card-title">{org.name}</h3>
+                <p className="aq-sec__card-text">{org.unit}</p>
+                {org.status === 'pending' && (
+                  <p className="aq-sec__card-text">{IEEE_STATUS.long}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="aq-sec__section aq-sec__section--sunken"
+        aria-labelledby="sponsorship-tiers"
+      >
         <div className="aq-container">
           <div className="aq-sec__head">
             <h2 id="sponsorship-tiers" className="aq-sec__h2">
@@ -104,17 +163,6 @@ export function Sponsorship() {
                 </ul>
               </article>
             ))}
-          </div>
-
-          <div className="aq-sec__note" role="note">
-            <p className="aq-sec__note-title">
-              <Info aria-hidden="true" />
-              Organiser and sponsorship status
-            </p>
-            <p className="aq-sec__note-text">
-              {ORGANIZERS.organizer.name} is the organiser and financial sponsor of{' '}
-              {CONFERENCE_SHORT}. {IEEE_STATUS.long}
-            </p>
           </div>
 
           <p className="aq-sec__fineprint">

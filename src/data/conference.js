@@ -33,6 +33,16 @@ export const CONFERENCE = {
   },
 };
 
+// Paper-submission portal (for example the conference's Microsoft CMT or EasyChair page).
+// TODO(organisers): set the full https:// URL. While it is null the site shows the opening date and no link.
+export const SUBMISSION_URL = null;
+
+// Bank account shown on the Payment page for transfers.
+// TODO(organisers): replace null with the real account, e.g.
+//   { accountName: '…', accountNumber: '…', ifsc: '…', bankName: '…' }
+// While it is null the Payment page does not offer bank transfer. Never publish sample values here.
+export const BANK_ACCOUNT = null;
+
 export const CONFERENCE_SHORT = `${CONFERENCE.acronym} ${CONFERENCE.year}`;
 
 export const VENUE_ADDRESS_LINES = [
@@ -95,7 +105,7 @@ export const IMPORTANT_DATES = [
   {
     id: 'cfp',
     label: 'Call for papers opens',
-    detail: 'Submission portal opens for all six tracks.',
+    detail: 'Submissions open for all six tracks.',
     date: '2027-09-01',
   },
   {

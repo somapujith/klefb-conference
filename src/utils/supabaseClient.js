@@ -1,5 +1,24 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+// Render's free tier can take about a minute to wake a sleeping server.
+const HEALTH_TIMEOUT_MS = 75_000;
+
+/** True only when the payment server answers GET /health as server/index.js does. Never rejects. */
+export async function checkPaymentServer() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_URL}/health`, { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) return false;
+    const body = await response.json();
+    return body?.status === 'Server running';
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function savePayment(paymentData) {
   try {
     const response = await fetch(`${API_URL}/api/payments`, {

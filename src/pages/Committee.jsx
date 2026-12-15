@@ -137,8 +137,8 @@ function TrackChairs() {
         count={TRACK_CHAIR_COUNT ? plural(TRACK_CHAIR_COUNT, 'chair') : 'To be announced'}
       />
       <p className="aq-committee__intro">
-        Each of the {TRACKS.length} tracks has its own chairs, who run the desk review and write the
-        meta-reviews for papers submitted to that track.
+        Track chairs run the desk review and write the meta-reviews for papers submitted to their
+        track.
       </p>
       <ul className="aq-committee__tracks">
         {TRACKS.map((track) => (

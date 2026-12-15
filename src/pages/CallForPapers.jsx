@@ -18,15 +18,12 @@ import {
   IEEE_STATUS,
   IMPORTANT_DATES,
   REVIEW_PROCESS,
+  SUBMISSION_URL,
   dateStatus,
   formatDateRange,
 } from '../data/conference';
 import { TRACKS } from '../data/tracks';
 import './CallForPapers.css';
-
-// TODO(organisers): set this to the submission portal URL once the portal is live.
-// Until then the page says when the portal opens and shows no link.
-const SUBMISSION_URL = null;
 
 const IEEE_TEMPLATES_URL = 'https://www.ieee.org/conferences/publishing/templates.html';
 
@@ -34,7 +31,7 @@ const SECTIONS = [
   { id: 'scope', label: 'Scope' },
   { id: 'tracks', label: 'Tracks' },
   { id: 'format', label: 'Paper format' },
-  { id: 'review', label: 'Review process' },
+  { id: 'review', label: 'Review & plagiarism' },
   { id: 'dates', label: 'Important dates' },
   { id: 'policies', label: 'Policies' },
   { id: 'submit', label: 'How to submit' },
@@ -213,6 +210,8 @@ function ScopeSection() {
 }
 
 function TracksSection() {
+  const allChairsNamed = TRACKS.every((track) => track.chairs.length > 0);
+
   return (
     <Section
       id="tracks"
@@ -246,11 +245,11 @@ function TracksSection() {
         })}
       </ul>
       <p className="aq-cfp-note">
-        Each track is led by domain-expert track chairs — see the{' '}
+        {allChairsNamed ? 'Each track is led by domain-expert track chairs — see the' : 'Track chairs are listed on the'}{' '}
         <a className="aq-cfp-a" href="/tracks">
           Tracks page
         </a>
-        .
+        {allChairsNamed ? '.' : ' as they are confirmed.'}
       </p>
     </Section>
   );
@@ -314,8 +313,8 @@ function FormatSection() {
             <li>After acceptance, restore author details and address the reviewers’ comments.</li>
             <li>The camera-ready PDF must pass IEEE PDF eXpress before it can go into the proceedings.</li>
             <li>
-              As IEEE policy requires, disclose any AI-generated content (text, figures, images or code) in the
-              acknowledgments, naming the tool and the sections where it was used.
+              Disclose any AI-generated content in the acknowledgments, naming the tool and the sections where it
+              was used.
             </li>
           </ul>
         </div>
@@ -382,36 +381,51 @@ function ReviewPipeline() {
   );
 }
 
+function PolicyList({ items }) {
+  return (
+    <ul className="aq-cfp-policies">
+      {items.map((p) => (
+        <li key={p.lead}>
+          <CircleCheck className="aq-cfp-policies__icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            <strong>{p.lead}</strong> {p.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ReviewSection() {
-  const { similarityTool, similarityLimits, model, minReviewers, cameraReadyNote } = REVIEW_PROCESS;
-  const facts = [
-    { label: 'Similarity check', value: similarityTool },
+  const { similarityTool, similarityLimits, cameraReadyNote } = REVIEW_PROCESS;
+  const rules = [
     {
-      label: 'Similarity limits',
-      value: `${similarityLimits.overall} overall · ${similarityLimits.singleSource} single source`,
-      mono: true,
+      lead: 'When papers are checked.',
+      text: `Every submission is screened with ${similarityTool} before review. ${cameraReadyNote}`,
     },
-    { label: 'Review model', value: `${model} · ≥ ${minReviewers} reviewers per paper` },
+    {
+      lead: 'Similarity limits.',
+      text: `At most ${similarityLimits.overall} overall, references excluded, and at most ${similarityLimits.singleSource} from any single source.`,
+    },
+    {
+      lead: 'Papers above a limit.',
+      text: 'They are returned without review at submission, and rejected at camera-ready.',
+    },
+    {
+      lead: 'AI-generated content.',
+      text: 'Any AI-generated text, figures, images or code must be disclosed in the acknowledgments. Papers with undisclosed AI-generated content are rejected, whether this is found at submission or at camera-ready.',
+    },
   ];
 
   return (
     <Section
       id="review"
-      title="How every paper is reviewed"
+      title="Review and plagiarism policy"
       lede="Every submission is screened for plagiarism and AI-generated content before any reviewer sees it, then passes three tiers of human review."
     >
       <ReviewPipeline />
-      <dl className="aq-cfp-facts aq-cfp-facts--spaced">
-        {facts.map((f) => (
-          <div key={f.label} className="aq-cfp-facts__item">
-            <dt className="aq-label">{f.label}</dt>
-            <dd className={f.mono ? 'aq-cfp-mono' : undefined}>{f.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="aq-cfp-note">
-        <strong>Camera-ready.</strong> {cameraReadyNote}
-      </p>
+      <h3 className="aq-cfp-subtitle">Plagiarism and AI-content rules</h3>
+      <PolicyList items={rules} />
     </Section>
   );
 }
@@ -464,7 +478,6 @@ function DatesSection({ now }) {
 }
 
 function PoliciesSection() {
-  const { overall, singleSource } = REVIEW_PROCESS.similarityLimits;
   const policies = [
     {
       lead: 'In-person presentation.',
@@ -491,53 +504,68 @@ function PoliciesSection() {
     { lead: 'Paper limit.', text: 'An author may submit at most two papers.' },
     {
       lead: 'Plagiarism and AI use.',
-      text: `Papers above the similarity limits (${overall} overall, ${singleSource} from a single source) or with undisclosed AI-generated content are rejected, whether this is found at submission or at camera-ready.`,
+      text: (
+        <>
+          Papers must keep within the similarity limits and disclose AI-generated content, as set out in the{' '}
+          <a className="aq-cfp-a" href="#review" onClick={(e) => goToSection(e, 'review')}>
+            review and plagiarism policy
+          </a>
+          .
+        </>
+      ),
     },
   ];
 
   return (
     <Section id="policies" title="Conditions of submission" lede="By submitting a paper, its authors agree to these conditions.">
-      <ul className="aq-cfp-policies">
-        {policies.map((p) => (
-          <li key={p.lead}>
-            <CircleCheck className="aq-cfp-policies__icon" size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>
-              <strong>{p.lead}</strong> {p.text}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <PolicyList items={policies} />
     </Section>
   );
 }
 
 function SubmitSection({ now }) {
-  const portalState = dateStatus(CFP_OPENS, now);
-  const portalLive = Boolean(SUBMISSION_URL) && portalState !== 'upcoming';
+  const upcoming = dateStatus(CFP_OPENS, now) === 'upcoming';
+  const closed = dateStatus(SUBMISSION_DEADLINE, now) === 'past';
+  // The link is shown as soon as the URL is set, even before submissions open.
+  const showLink = Boolean(SUBMISSION_URL) && !closed;
+  const portalLive = showLink && !upcoming;
   const { email } = CONFERENCE.contact;
 
-  let portalNote;
-  if (portalLive) {
+  const openingDate = (
+    <time className="aq-cfp-mono" dateTime={CFP_OPENS.date}>
+      {formatDateRange(CFP_OPENS)}
+    </time>
+  );
+  const deadlineDate = (
+    <time className="aq-cfp-mono" dateTime={SUBMISSION_DEADLINE.date}>
+      {formatDateRange(SUBMISSION_DEADLINE)}
+    </time>
+  );
+
+  let status = 'Portal not open yet';
+  let portalNote = 'The link to the submission portal will be published on this page.';
+  if (closed) {
+    status = 'Submissions closed';
+    portalNote = <>Submissions closed on {deadlineDate}.</>;
+  } else if (portalLive) {
+    status = 'Portal open';
     portalNote = 'The submission portal is open.';
-  } else if (portalState === 'upcoming') {
-    portalNote = (
-      <>
-        The submission portal opens on{' '}
-        <time className="aq-cfp-mono" dateTime={CFP_OPENS.date}>
-          {formatDateRange(CFP_OPENS)}
-        </time>
-        .
-      </>
-    );
-  } else {
-    portalNote = 'The link to the submission portal will be published on this page.';
+  } else if (showLink) {
+    status = 'Submissions not open yet';
+    portalNote = <>Submissions open on {openingDate}.</>;
+  } else if (upcoming) {
+    portalNote = <>The submission portal opens on {openingDate}.</>;
   }
 
   return (
     <Section
       id="submit"
-      title="Submit your paper"
-      lede="Papers are submitted online as anonymised PDFs. Read the paper format and policies above before you submit."
+      title={closed ? 'Paper submission' : 'Submit your paper'}
+      lede={
+        closed
+          ? undefined
+          : 'Papers are submitted online as anonymised PDFs. Read the paper format and policies above before you submit.'
+      }
     >
       <div className="aq-cfp-submit">
         <div className="aq-cfp-submit__grid">
@@ -548,43 +576,41 @@ function SubmitSection({ now }) {
               ) : (
                 <Lock size={15} aria-hidden="true" />
               )}
-              {portalLive ? 'Portal open' : 'Portal not open yet'}
+              {status}
             </p>
             <p id="aq-cfp-portal-note" className="aq-cfp-submit__lead">
               {portalNote}
             </p>
-            <ol className="aq-cfp-submit__steps" role="list">
-              <li>
-                <span>
-                  Prepare your paper in the IEEE conference template, anonymised for double-blind review (see{' '}
-                  <a className="aq-cfp-a" href="#format" onClick={(e) => goToSection(e, 'format')}>
-                    Paper format
-                  </a>
-                  ).
-                </span>
-              </li>
-              <li>
-                <span>
-                  Choose the{' '}
-                  <a className="aq-cfp-a" href="#tracks" onClick={(e) => goToSection(e, 'tracks')}>
-                    track
-                  </a>{' '}
-                  that best fits your work.
-                </span>
-              </li>
-              <li>
-                <span>
-                  Upload a single PDF by{' '}
-                  <time className="aq-cfp-mono" dateTime={SUBMISSION_DEADLINE.date}>
-                    {formatDateRange(SUBMISSION_DEADLINE)}
-                  </time>
-                  , 23:59 IST.
-                </span>
-              </li>
-            </ol>
-            {portalLive ? (
+            {!closed && (
+              <ol className="aq-cfp-submit__steps" role="list">
+                <li>
+                  <span>
+                    Prepare your paper in the IEEE conference template, anonymised for double-blind review (see{' '}
+                    <a className="aq-cfp-a" href="#format" onClick={(e) => goToSection(e, 'format')}>
+                      Paper format
+                    </a>
+                    ).
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    Choose the{' '}
+                    <a className="aq-cfp-a" href="#tracks" onClick={(e) => goToSection(e, 'tracks')}>
+                      track
+                    </a>{' '}
+                    that best fits your work.
+                  </span>
+                </li>
+                <li>
+                  <span>
+                    Upload a single PDF by {deadlineDate}, 23:59 IST.
+                  </span>
+                </li>
+              </ol>
+            )}
+            {showLink ? (
               <a className="aq-cfp-btn aq-cfp-btn--primary" href={SUBMISSION_URL} target="_blank" rel="noopener noreferrer">
-                Submit a paper
+                {portalLive ? 'Submit a paper' : 'Submission portal'}
                 <ArrowUpRight size={16} aria-hidden="true" />
                 <span className="aq-sr-only"> (opens in a new tab)</span>
               </a>

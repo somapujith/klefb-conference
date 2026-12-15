@@ -495,3 +495,43 @@
   font-size: 0.875rem;
   font-weight: 500;
 }
+
+/* Messages shown in place of the payment steps */
+.payment-notice .payment-card-title {
+  display: flex;
+  gap: var(--aq-s-2);
+  margin-bottom: var(--aq-s-2);
+}
+
+.payment-notice .payment-card-title svg {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+
+.payment-notice p {
+  font-size: var(--aq-text-base);
+  line-height: 1.625;
+  color: var(--aq-ink-soft);
+}
+
+.payment-notice .submit-btn {
+  width: auto;
+  margin-top: var(--aq-s-5);
+}
+
+.payment-notice--centred {
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--aq-s-5);
+}
+
+.payment-contact {
+  color: var(--aq-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.payment-contact:hover {
+  color: var(--aq-accent-hover);
+}

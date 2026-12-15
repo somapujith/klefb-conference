@@ -18,8 +18,11 @@ import { AdminLogin } from './pages/AdminLogin';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ToastProvider } from './context/ToastContext';
 import { Toast } from './components/ui/Toast';
+import { currentPath } from './constants/navigation';
+
 function App() {
-  const pathname = window.location.pathname;
+  // Normalised, so '/about/' and '/index.html' open the same pages as '/about' and '/'.
+  const pathname = currentPath();
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
     return localStorage.getItem('adminAuth') === 'true';
   });
@@ -72,7 +75,6 @@ function App() {
       page = <Venue />;
       break;
     case '/tracks':
-    case '/themes':
       page = <Themes />;
       break;
     case '/sponsorship':
@@ -87,15 +89,11 @@ function App() {
     case '/payment':
       page = <Payment />;
       break;
-    case '/404':
-      page = <NotFound />;
+    case '/':
+      page = <Home />;
       break;
     default:
-      if (pathname === '/' || pathname === '/index.html') {
-        page = <Home />;
-      } else {
-        page = <NotFound />;
-      }
+      page = <NotFound />;
   }
 
   return (
