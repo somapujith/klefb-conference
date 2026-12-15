@@ -1,8 +1,10 @@
 {
-  "rewrites": [
+  "trailingSlash": false,
+  "redirects": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/themes",
+      "destination": "/tracks",
+      "permanent": true
     }
   ]
 }

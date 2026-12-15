@@ -33,6 +33,10 @@ export const CONFERENCE = {
   },
 };
 
+// Public address of the site, without a trailing slash. Used in robots.txt and sitemap.xml:
+// update it here if the address changes.
+export const SITE_URL = 'https://klefb-conference-inky.vercel.app';
+
 // Paper-submission portal (for example the conference's Microsoft CMT or EasyChair page).
 // TODO(organisers): set the full https:// URL. While it is null the site shows the opening date and no link.
 export const SUBMISSION_URL = null;
